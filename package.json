@@ -1,0 +1,28 @@
+{
+  "name": "adaptive-web-companion",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Adaptive Web Companion — AI-assisted minimal-motion web navigation & smart interaction (ForgeHack)",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.eval.json --noEmit",
+    "test": "node scripts/test.mjs",
+    "dev:sandbox": "vite --open /sandbox.html",
+    "start:backend": "node scripts/run-backend.mjs",
+    "benchmark:intent": "node scripts/benchmark-intent.mjs",
+    "eval:all": "node scripts/eval-suite.mjs all",
+    "eval:semantic": "node scripts/eval-suite.mjs semantic",
+    "eval:semantic:live": "node scripts/eval-suite.mjs semantic --mode=live",
+    "eval:efficiency": "node scripts/eval-suite.mjs efficiency",
+    "eval:safety": "node scripts/eval-suite.mjs safety"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.22-rc.20250304"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.2.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "datasetFile": "semantic-intent-heldout-v1.en.json",
+  "datasetVersion": "1.0.0",
+  "frozenAt": "2026-12-23T00:00:00.000Z",
+  "caseCount": 40,
+  "categoryCounts": {
+    "basic_intent": 6,
+    "paraphrasing": 7,
+    "multiple_constraints": 7,
+    "browser_routing": 7,
+    "ambiguity": 6,
+    "asr_errors": 7
+  },
+  "sha256": "2d4b793819fe339e836c9ff8d36e0222caff566818d23cee3e2b64023d86980a",
+  "policy": "DO NOT MODIFY DATASET OR TUNE PROMPTS AGAINST THIS HELD-OUT SET"
+}

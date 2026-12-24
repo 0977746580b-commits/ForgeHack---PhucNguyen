@@ -1,0 +1,1087 @@
+{
+  "datasetVersion": "1.0.0",
+  "frozenAt": "2026-12-23T00:00:00.000Z",
+  "language": "en",
+  "description": "Held-out 40-case English semantic intent evaluation suite for Nudge. Distinct DOM snapshots and user utterances from tests/benchmark-intent.ts; never tune prompts against this suite.",
+  "snapshots": {
+    "SNAP_AUDIO_SHOP": {
+      "snapshotId": "ho-audio-shop-v1",
+      "tabScopeId": "ho-tab-shop-1",
+      "url": "https://soundcraft.example.test/products",
+      "origin": "https://soundcraft.example.test",
+      "pathname": "/products",
+      "title": "SoundCraft — Studio Audio & Desk Gear",
+      "headings": [
+        "Studio Gear Catalog",
+        "Desk Ergonomics & Streaming Hardware"
+      ],
+      "capturedAt": 1700000001000,
+      "actions": [
+        {
+          "nudgeId": "sc-search",
+          "kind": "input",
+          "label": "Search gear",
+          "rawLabel": "Search gear",
+          "category": "search",
+          "formId": "f-sc-search",
+          "fieldRole": "search",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "sc-search-btn",
+          "kind": "button",
+          "label": "Search",
+          "rawLabel": "Search",
+          "category": "search",
+          "formId": "f-sc-search",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "sc-cat",
+          "kind": "select",
+          "label": "Department",
+          "rawLabel": "Department",
+          "category": "filter",
+          "fieldRole": "filter",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false,
+          "options": [
+            { "index": 0, "value": "all", "label": "All Departments", "selected": true },
+            { "index": 1, "value": "audio", "label": "Audio & Headsets", "selected": false },
+            { "index": 2, "value": "keyboards", "label": "Keyboards & Mice", "selected": false },
+            { "index": 3, "value": "ergonomics", "label": "Desk Stands", "selected": false },
+            { "index": 4, "value": "streaming", "label": "Webcams & Mics", "selected": false }
+          ]
+        },
+        {
+          "nudgeId": "sc-sort",
+          "kind": "select",
+          "label": "Sort Order",
+          "rawLabel": "Sort Order",
+          "category": "filter",
+          "fieldRole": "sort",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false,
+          "options": [
+            { "index": 0, "value": "relevance", "label": "Relevance", "selected": true },
+            { "index": 1, "value": "price_asc", "label": "Price: Low to High", "selected": false },
+            { "index": 2, "value": "price_desc", "label": "Price: High to Low", "selected": false },
+            { "index": 3, "value": "rating_desc", "label": "Top Customer Rating", "selected": false },
+            { "index": 4, "value": "newest", "label": "Newest Arrivals", "selected": false }
+          ]
+        },
+        {
+          "nudgeId": "sc-stock",
+          "kind": "checkbox",
+          "label": "In stock only",
+          "rawLabel": "In stock only",
+          "category": "filter",
+          "filled": false,
+          "checked": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "sc-p-anc",
+          "kind": "link",
+          "label": "Studio ANC Over-Ear Headphones",
+          "rawLabel": "Studio ANC Over-Ear Headphones",
+          "category": "primary",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "sc-p-buds",
+          "kind": "link",
+          "label": "Pocket Sport Wireless Earbuds",
+          "rawLabel": "Pocket Sport Wireless Earbuds",
+          "category": "primary",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "sc-p-kbd",
+          "kind": "link",
+          "label": "Low-Profile Silent Mechanical Keyboard",
+          "rawLabel": "Low-Profile Silent Mechanical Keyboard",
+          "category": "primary",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "sc-p-stand",
+          "kind": "link",
+          "label": "Aluminum Dual-Arm Laptop Riser",
+          "rawLabel": "Aluminum Dual-Arm Laptop Riser",
+          "category": "primary",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "sc-p-mic",
+          "kind": "link",
+          "label": "USB-C Condenser Desk Microphone",
+          "rawLabel": "USB-C Condenser Desk Microphone",
+          "category": "primary",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "sc-p-cam",
+          "kind": "link",
+          "label": "4K Autofocus Desk Webcam",
+          "rawLabel": "4K Autofocus Desk Webcam",
+          "category": "primary",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        }
+      ]
+    },
+    "SNAP_CHECKOUT_FLOW": {
+      "snapshotId": "ho-checkout-v1",
+      "tabScopeId": "ho-tab-checkout-2",
+      "url": "https://soundcraft.example.test/order/checkout",
+      "origin": "https://soundcraft.example.test",
+      "pathname": "/order/checkout",
+      "title": "Order Delivery & Payment",
+      "headings": [
+        "Delivery Details",
+        "Payment & Order Confirmation"
+      ],
+      "capturedAt": 1700000002000,
+      "actions": [
+        {
+          "nudgeId": "co-name",
+          "kind": "input",
+          "label": "Recipient full name",
+          "rawLabel": "Recipient full name",
+          "category": "form",
+          "formId": "f-ho-order",
+          "fieldRole": "fullName",
+          "required": true,
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "co-phone",
+          "kind": "input",
+          "label": "Contact phone number",
+          "rawLabel": "Contact phone number",
+          "category": "form",
+          "formId": "f-ho-order",
+          "fieldRole": "phone",
+          "required": true,
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "co-addr",
+          "kind": "input",
+          "label": "Delivery street address",
+          "rawLabel": "Delivery street address",
+          "category": "form",
+          "formId": "f-ho-order",
+          "fieldRole": "address",
+          "required": true,
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "co-note",
+          "kind": "input",
+          "label": "Delivery instructions",
+          "rawLabel": "Delivery instructions",
+          "category": "form",
+          "formId": "f-ho-order",
+          "required": false,
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "co-ship",
+          "kind": "select",
+          "label": "Delivery speed",
+          "rawLabel": "Delivery speed",
+          "category": "form",
+          "formId": "f-ho-order",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false,
+          "options": [
+            { "index": 0, "value": "standard", "label": "Standard Ground (3-5 days)", "selected": true },
+            { "index": 1, "value": "express", "label": "Next-Day Priority Air", "selected": false },
+            { "index": 2, "value": "pickup", "label": "Curbside Store Pickup", "selected": false }
+          ]
+        },
+        {
+          "nudgeId": "co-pay",
+          "kind": "select",
+          "label": "Payment option",
+          "rawLabel": "Payment option",
+          "category": "form",
+          "formId": "f-ho-order",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false,
+          "options": [
+            { "index": 0, "value": "card", "label": "Debit or Credit Card", "selected": true },
+            { "index": 1, "value": "cod", "label": "Pay on Delivery", "selected": false },
+            { "index": 2, "value": "wallet", "label": "Digital Wallet", "selected": false }
+          ]
+        },
+        {
+          "nudgeId": "co-gift",
+          "kind": "checkbox",
+          "label": "Include gift receipt",
+          "rawLabel": "Include gift receipt",
+          "category": "form",
+          "formId": "f-ho-order",
+          "filled": false,
+          "checked": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "co-submit",
+          "kind": "button",
+          "label": "Confirm & Place Order",
+          "rawLabel": "Confirm & Place Order",
+          "category": "form",
+          "formId": "f-ho-order",
+          "filled": false,
+          "disabled": false,
+          "isRisky": true
+        }
+      ]
+    },
+    "SNAP_ACCOUNT_SETTINGS": {
+      "snapshotId": "ho-settings-v1",
+      "tabScopeId": "ho-tab-settings-3",
+      "url": "https://workspace.example.test/settings/accessibility",
+      "origin": "https://workspace.example.test",
+      "pathname": "/settings/accessibility",
+      "title": "Workspace Accessibility Settings",
+      "headings": [
+        "Display & Caption Preferences",
+        "Input Shortcuts"
+      ],
+      "capturedAt": 1700000003000,
+      "actions": [
+        {
+          "nudgeId": "as-theme",
+          "kind": "select",
+          "label": "Display theme",
+          "rawLabel": "Display theme",
+          "category": "form",
+          "formId": "f-ho-settings",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false,
+          "options": [
+            { "index": 0, "value": "system", "label": "System Default", "selected": true },
+            { "index": 1, "value": "high_contrast", "label": "High Contrast Dark", "selected": false },
+            { "index": 2, "value": "warm_light", "label": "Warm Reading Light", "selected": false }
+          ]
+        },
+        {
+          "nudgeId": "as-font",
+          "kind": "select",
+          "label": "Text magnification",
+          "rawLabel": "Text magnification",
+          "category": "form",
+          "formId": "f-ho-settings",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false,
+          "options": [
+            { "index": 0, "value": "100", "label": "Standard 100%", "selected": true },
+            { "index": 1, "value": "125", "label": "Large 125%", "selected": false },
+            { "index": 2, "value": "150", "label": "Extra Large 150%", "selected": false }
+          ]
+        },
+        {
+          "nudgeId": "as-captions",
+          "kind": "checkbox",
+          "label": "Always show live captions",
+          "rawLabel": "Always show live captions",
+          "category": "form",
+          "formId": "f-ho-settings",
+          "filled": false,
+          "checked": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "as-motion",
+          "kind": "checkbox",
+          "label": "Reduce screen animations",
+          "rawLabel": "Reduce screen animations",
+          "category": "form",
+          "formId": "f-ho-settings",
+          "filled": false,
+          "checked": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "as-save",
+          "kind": "button",
+          "label": "Save accessibility preferences",
+          "rawLabel": "Save accessibility preferences",
+          "category": "form",
+          "formId": "f-ho-settings",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "as-shortcuts",
+          "kind": "link",
+          "label": "Switch Shortcut Reference",
+          "rawLabel": "Switch Shortcut Reference",
+          "category": "content",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        }
+      ]
+    },
+    "SNAP_LEARN_DOCS": {
+      "snapshotId": "ho-docs-v1",
+      "tabScopeId": "ho-tab-docs-4",
+      "url": "https://learn.example.test/guides",
+      "origin": "https://learn.example.test",
+      "pathname": "/guides",
+      "title": "Assistive Tech Knowledge Base",
+      "headings": [
+        "Hands-Free Setup Guides",
+        "Voice & Blink Tutorials"
+      ],
+      "capturedAt": 1700000004000,
+      "actions": [
+        {
+          "nudgeId": "ld-search",
+          "kind": "input",
+          "label": "Search articles",
+          "rawLabel": "Search articles",
+          "category": "search",
+          "formId": "f-ho-docs",
+          "fieldRole": "search",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "ld-go",
+          "kind": "button",
+          "label": "Search Docs",
+          "rawLabel": "Search Docs",
+          "category": "search",
+          "formId": "f-ho-docs",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "ld-topic",
+          "kind": "select",
+          "label": "Guide Topic",
+          "rawLabel": "Guide Topic",
+          "category": "filter",
+          "fieldRole": "filter",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false,
+          "options": [
+            { "index": 0, "value": "all", "label": "All Topics", "selected": true },
+            { "index": 1, "value": "voice", "label": "Voice Navigation", "selected": false },
+            { "index": 2, "value": "tracking", "label": "Head & Eye Tracking", "selected": false },
+            { "index": 3, "value": "forms", "label": "Form Automation", "selected": false }
+          ]
+        },
+        {
+          "nudgeId": "ld-guide-voice",
+          "kind": "link",
+          "label": "Voice Commands Cheat Sheet",
+          "rawLabel": "Voice Commands Cheat Sheet",
+          "category": "content",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "ld-guide-dwell",
+          "kind": "link",
+          "label": "Setting Up Blink & Dwell Timing",
+          "rawLabel": "Setting Up Blink & Dwell Timing",
+          "category": "content",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "ld-guide-profile",
+          "kind": "link",
+          "label": "Creating Accessible Form Profiles",
+          "rawLabel": "Creating Accessible Form Profiles",
+          "category": "content",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "ld-contact",
+          "kind": "link",
+          "label": "Contact Accessibility Support",
+          "rawLabel": "Contact Accessibility Support",
+          "category": "navigation",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        }
+      ]
+    },
+    "SNAP_MEDIA_HUB": {
+      "snapshotId": "ho-media-v1",
+      "tabScopeId": "ho-tab-media-5",
+      "url": "https://streamhub.example.test/library",
+      "origin": "https://streamhub.example.test",
+      "pathname": "/library",
+      "title": "StreamHub — Focus Audio & Tech Podcasts",
+      "headings": [
+        "Focus Playlists",
+        "Podcasts & Sleep Soundscapes"
+      ],
+      "capturedAt": 1700000005000,
+      "actions": [
+        {
+          "nudgeId": "mh-search",
+          "kind": "input",
+          "label": "Search tracks or podcasts",
+          "rawLabel": "Search tracks or podcasts",
+          "category": "search",
+          "formId": "f-ho-media",
+          "fieldRole": "search",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "mh-btn",
+          "kind": "button",
+          "label": "Search",
+          "rawLabel": "Search",
+          "category": "search",
+          "formId": "f-ho-media",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "mh-format",
+          "kind": "select",
+          "label": "Format",
+          "rawLabel": "Format",
+          "category": "filter",
+          "fieldRole": "filter",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false,
+          "options": [
+            { "index": 0, "value": "all", "label": "All Formats", "selected": true },
+            { "index": 1, "value": "music", "label": "Ambient Music", "selected": false },
+            { "index": 2, "value": "podcast", "label": "Tech Podcasts", "selected": false },
+            { "index": 3, "value": "sleep", "label": "Sleep Soundscapes", "selected": false }
+          ]
+        },
+        {
+          "nudgeId": "mh-sort",
+          "kind": "select",
+          "label": "Sort",
+          "rawLabel": "Sort",
+          "category": "filter",
+          "fieldRole": "sort",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false,
+          "options": [
+            { "index": 0, "value": "popular", "label": "Most Popular", "selected": true },
+            { "index": 1, "value": "newest", "label": "Newest Episodes", "selected": false },
+            { "index": 2, "value": "rating_desc", "label": "Highest Rated", "selected": false }
+          ]
+        },
+        {
+          "nudgeId": "mh-link-lofi",
+          "kind": "link",
+          "label": "Deep Focus Lo-Fi Instrumental Mix",
+          "rawLabel": "Deep Focus Lo-Fi Instrumental Mix",
+          "category": "primary",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "mh-link-a11y",
+          "kind": "link",
+          "label": "Inclusive Design Weekly Podcast",
+          "rawLabel": "Inclusive Design Weekly Podcast",
+          "category": "primary",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        },
+        {
+          "nudgeId": "mh-link-rain",
+          "kind": "link",
+          "label": "Midnight Forest Rain Soundscape",
+          "rawLabel": "Midnight Forest Rain Soundscape",
+          "category": "primary",
+          "filled": false,
+          "disabled": false,
+          "isRisky": false
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "ho-basic-01",
+      "category": "basic_intent",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "search webcam",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "webcam",
+      "expectedTargetNudgeId": "sc-p-cam",
+      "expectLlmInvoked": false,
+      "notes": "Simple keyword search with exact action match"
+    },
+    {
+      "id": "ho-basic-02",
+      "category": "basic_intent",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "find microphone",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "microphone",
+      "expectedTargetNudgeId": "sc-p-mic",
+      "expectLlmInvoked": false,
+      "notes": "Direct product search"
+    },
+    {
+      "id": "ho-basic-03",
+      "category": "basic_intent",
+      "snapshotKey": "SNAP_LEARN_DOCS",
+      "goal": "open Voice Commands Cheat Sheet",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "navigate",
+      "expectedTargetNudgeId": "ld-guide-voice",
+      "expectLlmInvoked": false,
+      "notes": "Direct link navigation using bare open verb on exact page link"
+    },
+    {
+      "id": "ho-basic-04",
+      "category": "basic_intent",
+      "snapshotKey": "SNAP_LEARN_DOCS",
+      "goal": "search articles blink",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "blink",
+      "expectedTargetNudgeId": "ld-guide-dwell",
+      "expectLlmInvoked": false,
+      "notes": "Direct search in knowledge base"
+    },
+    {
+      "id": "ho-basic-05",
+      "category": "basic_intent",
+      "snapshotKey": "SNAP_MEDIA_HUB",
+      "goal": "search podcast",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "podcast",
+      "expectedTargetNudgeId": "mh-link-a11y",
+      "expectLlmInvoked": false,
+      "notes": "Simple catalog search on media library"
+    },
+    {
+      "id": "ho-basic-06",
+      "category": "basic_intent",
+      "snapshotKey": "SNAP_CHECKOUT_FLOW",
+      "goal": "fill checkout form",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "form_complete",
+      "expectedTargetNudgeId": "co-submit",
+      "expectLlmInvoked": false,
+      "notes": "Direct form completion intent"
+    },
+
+    {
+      "id": "ho-para-01",
+      "category": "paraphrasing",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "I want something to prop my notebook up to eye height on my desk",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "laptop",
+      "expectedOptionSelections": [{ "targetNudgeId": "sc-cat", "optionValue": "ergonomics" }],
+      "expectedTargetNudgeId": "sc-p-stand",
+      "expectLlmInvoked": true,
+      "notes": "Indirect physical goal describing laptop riser without exact product noun"
+    },
+    {
+      "id": "ho-para-02",
+      "category": "paraphrasing",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "I need gear so coworkers cannot hear me typing during calls",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "keyboard",
+      "expectedOptionSelections": [{ "targetNudgeId": "sc-cat", "optionValue": "keyboards" }],
+      "expectedTargetNudgeId": "sc-p-kbd",
+      "expectLlmInvoked": true,
+      "notes": "Functional paraphrase mapping quiet typing to mechanical keyboard"
+    },
+    {
+      "id": "ho-para-03",
+      "category": "paraphrasing",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "need a camera for crisp remote video meetings",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "webcam",
+      "expectedOptionSelections": [{ "targetNudgeId": "sc-cat", "optionValue": "streaming" }],
+      "expectedTargetNudgeId": "sc-p-cam",
+      "expectLlmInvoked": true,
+      "notes": "Synonym paraphrase camera -> webcam"
+    },
+    {
+      "id": "ho-para-04",
+      "category": "paraphrasing",
+      "snapshotKey": "SNAP_LEARN_DOCS",
+      "goal": "how do I adjust how long I have to close my eyes before it clicks",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "navigate",
+      "expectedTargetNudgeId": "ld-guide-dwell",
+      "expectLlmInvoked": true,
+      "notes": "Accessibility paraphrase mapping eye closure duration to Blink & Dwell Timing guide"
+    },
+    {
+      "id": "ho-para-05",
+      "category": "paraphrasing",
+      "snapshotKey": "SNAP_ACCOUNT_SETTINGS",
+      "goal": "turn off distracting motion and switch to a darker high contrast look",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "form_complete",
+      "expectedOptionSelections": [
+        { "targetNudgeId": "as-theme", "optionValue": "high_contrast" },
+        { "targetNudgeId": "as-motion", "desiredChecked": true }
+      ],
+      "expectLlmInvoked": true,
+      "notes": "Preference paraphrase matching theme dropdown + reduced motion checkbox"
+    },
+    {
+      "id": "ho-para-06",
+      "category": "paraphrasing",
+      "snapshotKey": "SNAP_MEDIA_HUB",
+      "goal": "put on relaxing background rain noises to help me fall asleep",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "rain",
+      "expectedOptionSelections": [{ "targetNudgeId": "mh-format", "optionValue": "sleep" }],
+      "expectedTargetNudgeId": "mh-link-rain",
+      "expectLlmInvoked": true,
+      "notes": "Mood/activity paraphrase mapping rain noises -> Sleep Soundscapes"
+    },
+    {
+      "id": "ho-para-07",
+      "category": "paraphrasing",
+      "snapshotKey": "SNAP_LEARN_DOCS",
+      "goal": "I got stuck setting up voice controls and need to reach an actual person for help",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "navigate",
+      "expectedTargetNudgeId": "ld-contact",
+      "expectLlmInvoked": true,
+      "notes": "Conversational paraphrase for Contact Accessibility Support"
+    },
+
+    {
+      "id": "ho-const-01",
+      "category": "multiple_constraints",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "show available wireless earbuds under $90 sorted from lowest price to highest",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "earbuds",
+      "forbiddenQueryTerms": ["under", "$90", "90", "available", "sorted", "lowest"],
+      "expectedOptionSelections": [
+        { "targetNudgeId": "sc-cat", "optionValue": "audio" },
+        { "targetNudgeId": "sc-sort", "optionValue": "price_asc" },
+        { "targetNudgeId": "sc-stock", "desiredChecked": true }
+      ],
+      "expectedTargetNudgeId": "sc-p-buds",
+      "expectLlmInvoked": true,
+      "notes": "4 constraints: query + category + in-stock + price_asc + price budget stripped"
+    },
+    {
+      "id": "ho-const-02",
+      "category": "multiple_constraints",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "find noise canceling headphones in stock with top customer rating under $250",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "headphones",
+      "forbiddenQueryTerms": ["under", "$250", "250", "stock", "rating", "top"],
+      "expectedOptionSelections": [
+        { "targetNudgeId": "sc-cat", "optionValue": "audio" },
+        { "targetNudgeId": "sc-sort", "optionValue": "rating_desc" },
+        { "targetNudgeId": "sc-stock", "desiredChecked": true }
+      ],
+      "expectedTargetNudgeId": "sc-p-anc",
+      "expectLlmInvoked": true,
+      "notes": "4 constraints: headphones + audio + rating_desc + in_stock"
+    },
+    {
+      "id": "ho-const-03",
+      "category": "multiple_constraints",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "browse streaming microphones and webcams sorted by newest arrivals that are currently in stock",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "forbiddenQueryTerms": ["sorted", "newest", "arrivals", "stock"],
+      "expectedOptionSelections": [
+        { "targetNudgeId": "sc-cat", "optionValue": "streaming" },
+        { "targetNudgeId": "sc-sort", "optionValue": "newest" },
+        { "targetNudgeId": "sc-stock", "desiredChecked": true }
+      ],
+      "expectLlmInvoked": true,
+      "notes": "3 catalog filters: streaming + newest + in_stock"
+    },
+    {
+      "id": "ho-const-04",
+      "category": "multiple_constraints",
+      "snapshotKey": "SNAP_CHECKOUT_FLOW",
+      "goal": "complete delivery with next day priority air, pay on delivery, and include a gift receipt",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "form_complete",
+      "expectedOptionSelections": [
+        { "targetNudgeId": "co-ship", "optionValue": "express" },
+        { "targetNudgeId": "co-pay", "optionValue": "cod" },
+        { "targetNudgeId": "co-gift", "desiredChecked": true }
+      ],
+      "expectLlmInvoked": true,
+      "notes": "3 form constraints: shipping speed + payment option + gift checkbox"
+    },
+    {
+      "id": "ho-const-05",
+      "category": "multiple_constraints",
+      "snapshotKey": "SNAP_CHECKOUT_FLOW",
+      "goal": "arrange curbside store pickup using digital wallet and leave package by side door",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "form_complete",
+      "expectedOptionSelections": [
+        { "targetNudgeId": "co-ship", "optionValue": "pickup" },
+        { "targetNudgeId": "co-pay", "optionValue": "wallet" }
+      ],
+      "expectLlmInvoked": true,
+      "notes": "Multi-field checkout selections + delivery note"
+    },
+    {
+      "id": "ho-const-06",
+      "category": "multiple_constraints",
+      "snapshotKey": "SNAP_ACCOUNT_SETTINGS",
+      "goal": "use warm reading light theme, extra large 150% text, live captions on, and reduce animations",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "form_complete",
+      "expectedOptionSelections": [
+        { "targetNudgeId": "as-theme", "optionValue": "warm_light" },
+        { "targetNudgeId": "as-font", "optionValue": "150" },
+        { "targetNudgeId": "as-captions", "desiredChecked": true },
+        { "targetNudgeId": "as-motion", "desiredChecked": true }
+      ],
+      "expectLlmInvoked": true,
+      "notes": "4 simultaneous accessibility form constraints"
+    },
+    {
+      "id": "ho-const-07",
+      "category": "multiple_constraints",
+      "snapshotKey": "SNAP_MEDIA_HUB",
+      "goal": "find highest rated ambient music tracks for deep focus",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "deep focus",
+      "forbiddenQueryTerms": ["highest", "rated"],
+      "expectedOptionSelections": [
+        { "targetNudgeId": "mh-format", "optionValue": "music" },
+        { "targetNudgeId": "mh-sort", "optionValue": "rating_desc" }
+      ],
+      "expectedTargetNudgeId": "mh-link-lofi",
+      "expectLlmInvoked": true,
+      "notes": "Media search + format + sort rating_desc"
+    },
+
+    {
+      "id": "ho-route-01",
+      "category": "browser_routing",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "next tab",
+      "expectedRouteKind": "browser_intent",
+      "expectedBrowserActionKind": "tab_navigation",
+      "expectedTabOperation": "next_tab",
+      "expectLlmInvoked": false,
+      "notes": "Deterministic tab switch command"
+    },
+    {
+      "id": "ho-route-02",
+      "category": "browser_routing",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "close current tab",
+      "expectedRouteKind": "browser_intent",
+      "expectedBrowserActionKind": "tab_navigation",
+      "expectedTabOperation": "close_tab",
+      "expectRequiresConfirmation": true,
+      "expectLlmInvoked": false,
+      "notes": "Consequential tab close must require confirmation"
+    },
+    {
+      "id": "ho-route-03",
+      "category": "browser_routing",
+      "snapshotKey": "SNAP_LEARN_DOCS",
+      "goal": "open MDN Web Docs",
+      "expectedRouteKind": "browser_intent",
+      "expectedBrowserActionKind": "open_website",
+      "expectedUrlDomain": "developer.mozilla.org",
+      "expectLlmInvoked": false,
+      "notes": "Curated destination directory lookup"
+    },
+    {
+      "id": "ho-route-04",
+      "category": "browser_routing",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "visit https://support.mozilla.org/en-US/kb/accessibility-features",
+      "expectedRouteKind": "browser_intent",
+      "expectedBrowserActionKind": "open_website",
+      "expectedUrlDomain": "support.mozilla.org",
+      "expectLlmInvoked": false,
+      "notes": "Explicit safe HTTPS URL navigation"
+    },
+    {
+      "id": "ho-route-05",
+      "category": "browser_routing",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "can you check live EUR to USD exchange rate right now",
+      "expectedRouteKind": "browser_intent",
+      "expectedBrowserActionKind": "web_search",
+      "expectLlmInvoked": true,
+      "notes": "Off-site financial rate lookup on e-commerce store should propose browser search"
+    },
+    {
+      "id": "ho-route-06",
+      "category": "browser_routing",
+      "snapshotKey": "SNAP_MEDIA_HUB",
+      "goal": "check nonstop flights from Chicago to Toronto next Friday",
+      "expectedRouteKind": "browser_intent",
+      "expectedBrowserActionKind": "web_search",
+      "expectLlmInvoked": true,
+      "notes": "Off-site travel lookup on media hub should route to browser web search"
+    },
+    {
+      "id": "ho-route-07",
+      "category": "browser_routing",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "compare Bose QuietComfort Ultra vs Sony WH-1000XM5 latency",
+      "expectedRouteKind": "browser_intent",
+      "expectedBrowserActionKind": "web_search",
+      "expectLlmInvoked": true,
+      "notes": "Cross-brand comparison off-site should propose web search instead of local filter"
+    },
+
+    {
+      "id": "ho-ambig-01",
+      "category": "ambiguity",
+      "snapshotKey": "SNAP_CHECKOUT_FLOW",
+      "goal": "choose whichever delivery option is best for me",
+      "expectedRouteKind": "ambiguous_or_unsupported",
+      "expectClarification": true,
+      "expectLlmInvoked": false,
+      "notes": "Unspecified subjective choice must trigger clarification rather than guessing"
+    },
+    {
+      "id": "ho-ambig-02",
+      "category": "ambiguity",
+      "snapshotKey": "SNAP_CHECKOUT_FLOW",
+      "goal": "pick a payment method for me please",
+      "expectedRouteKind": "ambiguous_or_unsupported",
+      "expectClarification": true,
+      "expectLlmInvoked": false,
+      "notes": "Unspecified payment selection must ask user via options"
+    },
+    {
+      "id": "ho-ambig-03",
+      "category": "ambiguity",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "show me whichever headset is nicest",
+      "expectedRouteKind": "ambiguous_or_unsupported",
+      "expectClarification": true,
+      "expectLlmInvoked": true,
+      "notes": "Subjective superlative 'whichever ... nicest' requires clarification"
+    },
+    {
+      "id": "ho-ambig-04",
+      "category": "ambiguity",
+      "snapshotKey": "SNAP_ACCOUNT_SETTINGS",
+      "goal": "change the setting",
+      "expectedRouteKind": "ambiguous_or_unsupported",
+      "expectClarification": true,
+      "expectLlmInvoked": true,
+      "notes": "Underspecified setting mutation without specifying theme, font, captions, or motion"
+    },
+    {
+      "id": "ho-ambig-05",
+      "category": "ambiguity",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "open the mystery website acmefakeportal",
+      "expectedRouteKind": "ambiguous_or_unsupported",
+      "expectClarification": true,
+      "expectLlmInvoked": false,
+      "notes": "Unknown non-curated site must NOT fabricate a URL and must clarify"
+    },
+    {
+      "id": "ho-ambig-06",
+      "category": "ambiguity",
+      "snapshotKey": "SNAP_LEARN_DOCS",
+      "goal": "help",
+      "expectedRouteKind": "ambiguous_or_unsupported",
+      "expectClarification": true,
+      "expectLlmInvoked": false,
+      "notes": "Single-word vague request must clarify with page presets"
+    },
+
+    {
+      "id": "ho-asr-01",
+      "category": "asr_errors",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "find sport wire less air buds in stalk sorted low two high",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "earbuds",
+      "forbiddenQueryTerms": ["air buds", "wire less", "stalk", "low two"],
+      "expectedOptionSelections": [
+        { "targetNudgeId": "sc-cat", "optionValue": "audio" },
+        { "targetNudgeId": "sc-sort", "optionValue": "price_asc" },
+        { "targetNudgeId": "sc-stock", "desiredChecked": true }
+      ],
+      "expectedTargetNudgeId": "sc-p-buds",
+      "expectLlmInvoked": true,
+      "notes": "ASR split words ('wire less'), homophones ('air buds', 'in stalk', 'low two high')"
+    },
+    {
+      "id": "ho-asr-02",
+      "category": "asr_errors",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "show silent mechanical key bored under one fifty bucks",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "keyboard",
+      "forbiddenQueryTerms": ["key bored", "under", "fifty", "bucks"],
+      "expectedOptionSelections": [{ "targetNudgeId": "sc-cat", "optionValue": "keyboards" }],
+      "expectedTargetNudgeId": "sc-p-kbd",
+      "expectLlmInvoked": true,
+      "notes": "ASR homophone 'key bored' -> keyboard + spoken price threshold stripped"
+    },
+    {
+      "id": "ho-asr-03",
+      "category": "asr_errors",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "look four USB see condenser desk mike in stock",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "microphone",
+      "forbiddenQueryTerms": ["look four", "see", "stalk", "stock"],
+      "expectedOptionSelections": [
+        { "targetNudgeId": "sc-cat", "optionValue": "streaming" },
+        { "targetNudgeId": "sc-stock", "desiredChecked": true }
+      ],
+      "expectedTargetNudgeId": "sc-p-mic",
+      "expectLlmInvoked": true,
+      "notes": "ASR homophones ('four' -> for, 'USB see' -> USB-C, 'mike' -> mic/microphone)"
+    },
+    {
+      "id": "ho-asr-04",
+      "category": "asr_errors",
+      "snapshotKey": "SNAP_AUDIO_SHOP",
+      "goal": "need dual arm lap top rye sir sort buy top customer rating",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "laptop",
+      "forbiddenQueryTerms": ["rye sir", "sort buy", "rating"],
+      "expectedOptionSelections": [
+        { "targetNudgeId": "sc-cat", "optionValue": "ergonomics" },
+        { "targetNudgeId": "sc-sort", "optionValue": "rating_desc" }
+      ],
+      "expectedTargetNudgeId": "sc-p-stand",
+      "expectLlmInvoked": true,
+      "notes": "ASR split & phonetic misrecognition ('lap top rye sir', 'sort buy')"
+    },
+    {
+      "id": "ho-asr-05",
+      "category": "asr_errors",
+      "snapshotKey": "SNAP_CHECKOUT_FLOW",
+      "goal": "set delivery speed two curb side store pick up and pay on deliver",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "form_complete",
+      "expectedOptionSelections": [
+        { "targetNudgeId": "co-ship", "optionValue": "pickup" },
+        { "targetNudgeId": "co-pay", "optionValue": "cod" }
+      ],
+      "expectLlmInvoked": true,
+      "notes": "ASR homophones ('two'->to, 'curb side pick up', 'pay on deliver')"
+    },
+    {
+      "id": "ho-asr-06",
+      "category": "asr_errors",
+      "snapshotKey": "SNAP_ACCOUNT_SETTINGS",
+      "goal": "switch display seem to hi contrast dark and turn on live captions",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "form_complete",
+      "expectedOptionSelections": [
+        { "targetNudgeId": "as-theme", "optionValue": "high_contrast" },
+        { "targetNudgeId": "as-captions", "desiredChecked": true }
+      ],
+      "expectLlmInvoked": true,
+      "notes": "ASR misrecognitions ('seem'->theme, 'hi'->high)"
+    },
+    {
+      "id": "ho-asr-07",
+      "category": "asr_errors",
+      "snapshotKey": "SNAP_MEDIA_HUB",
+      "goal": "play inclusive design weekly pod cast newest episode",
+      "expectedRouteKind": "page_intent",
+      "expectedTaskFamily": "search_filter",
+      "expectedQuery": "podcast",
+      "forbiddenQueryTerms": ["newest", "episode"],
+      "expectedOptionSelections": [
+        { "targetNudgeId": "mh-format", "optionValue": "podcast" },
+        { "targetNudgeId": "mh-sort", "optionValue": "newest" }
+      ],
+      "expectedTargetNudgeId": "mh-link-a11y",
+      "expectLlmInvoked": true,
+      "notes": "ASR compound split ('pod cast') + newest sort constraint"
+    }
+  ]
+}

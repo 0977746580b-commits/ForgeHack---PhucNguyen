@@ -1,0 +1,180 @@
+{
+  "executedAt": "2026-12-23T12:03:50.737Z",
+  "environment": {
+    "chromePath": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "extensionBundle": "dist/",
+    "sandboxUrl": "http://127.0.0.1:5173/sandbox.html",
+    "headless": true,
+    "browserVersion": "Chrome/159.0.8154.113",
+    "extensionId": "kiednihnmcgpagabhhdfiodfdnlankba"
+  },
+  "cases": {
+    "B1": {
+      "passed": true,
+      "setupUiLang": "en",
+      "setupVoiceLang": "en-US",
+      "setupStepLabel": "Step 1 / 3",
+      "setupHeading": "Initial Setup",
+      "selUiLang": "en",
+      "selVoiceLang": "en-US",
+      "llmPolicyNote": "LLM Backend Proxy: Live calls off (redacted_catalog_only, up to 80 requests/day, local + Mock fallback)",
+      "toggleText": "Enable Nudge",
+      "intentBadge": "Ready",
+      "goalPlaceholder": "e.g., find headphones, fill my name, open cart",
+      "tabTexts": [
+        "Home",
+        "Setup",
+        "Settings",
+        "Dev Tools"
+      ],
+      "micState": "Off",
+      "screenshots": [
+        "b1-sidepanel-setup.png",
+        "b1-sidepanel-home.png"
+      ]
+    },
+    "B2": {
+      "passed": true,
+      "tab2ActualUrl": "https://en.wikipedia.org/wiki/Accessible_computing",
+      "sandboxHostCount": 1,
+      "wikiHostCount": 1,
+      "wikiAfterLocalHide": {
+        "hostCount": 0,
+        "mounted": false,
+        "cards": []
+      },
+      "panelOnHiddenWiki": {
+        "syncText": "Hidden on this page (still active on other tabs).",
+        "localBtnText": "Show on this page",
+        "localBtnVisible": true,
+        "micState": "Off"
+      },
+      "panelOnRestricted": {
+        "overlayState": "Restricted",
+        "syncText": "Browser internal pages do not allow extensions to render overlays. Switch to a regular web page (http/https).",
+        "micState": "Off"
+      },
+      "sandboxAfterReloadHostCount": 1,
+      "panelAfterReload": {
+        "overlayState": "Active",
+        "micState": "Off"
+      },
+      "screenshots": [
+        "b2-sandbox-overlay.png",
+        "b2-article-cross-tab.png"
+      ]
+    },
+    "B3": {
+      "passed": true,
+      "workspaceCards": [
+        "← Home",
+        "▶Search: \"wireless headphones\" (Search products (e.g., headphones, keyboard)...)⚡ Apply",
+        "Category: All categoriesList",
+        "Sort: Apply \"Price: Low to High\"⚡ Pick",
+        "▶ More (2/7)17 left"
+      ],
+      "searchValue": "wireless headphones",
+      "sortValue": "price_asc",
+      "inStockChecked": true,
+      "cartCount": "1",
+      "activityLog": "Status: Updated stock filter: \"wireless headphones\" | All categories | Price: Low to High • In stock only",
+      "visibleProducts": [
+        "Wireless Noise-Canceling Headphones"
+      ],
+      "productText": "Wireless Noise-Canceling HeadphonesAudio • In stock$129Buy Wireless Noise-Canceling",
+      "screenshots": [
+        "b3-intent-workspace.png",
+        "b3-forgemart-filtered.png"
+      ]
+    },
+    "B4": {
+      "passed": true,
+      "confirmGateCards": [
+        "▶← Cancel & Back",
+        "Confirm actionHigh risk"
+      ],
+      "cartBeforeCancel": "1",
+      "cartAfterCancel": "1",
+      "cartCount": "0",
+      "activityLog": "Status: Removed all items from cart.",
+      "screenshots": [
+        "b4-risk-confirm-gate.png"
+      ]
+    },
+    "B5": {
+      "passed": true,
+      "proposalCards": [
+        "← Home",
+        "▶🌐 Search Web: \"WCAG 2.2 focus appearance\"🌐",
+        "📄 Stay here: Search & Filter itemsPick",
+        "📄 Stay here: Fill & Review FormPick",
+        "▶ More (2/2)2 left"
+      ],
+      "searchInputAfterProposal": "",
+      "serpUrl": "https://www.google.com/search?q=wcag+2+2+focus+appearance",
+      "serpContextPill": "Resumed: Goal needs clarification",
+      "crossNavStorageKeys": [
+        "nudge_cross_nav_intent_v1"
+      ],
+      "screenshots": [
+        "b5-browser-intent-clarify.png"
+      ]
+    },
+    "B6": {
+      "passed": true,
+      "postsBeforeLogin": 0,
+      "postsAfterLogin": 0,
+      "postsAfterRedirectTrap": 0,
+      "totalMockPostsAfter429Test": 1,
+      "loginSidePanelBanner": {
+        "intentStatus": "Page \"Member Sign In\" does not support \"help me complete my login details\". Suggesting Web search instead of forcing an unrelated DOM action.",
+        "aiStatusHidden": false,
+        "aiStatusText": "AI paused on sensitive page — using local matching"
+      },
+      "securityProbes": {
+        "groqDirect": {
+          "ok": false,
+          "error": "invalid_or_insecure_backend_endpoint"
+        },
+        "evilHost": {
+          "ok": false,
+          "error": "unauthorized_backend_endpoint"
+        },
+        "insecureProto": {
+          "ok": false,
+          "error": "invalid_or_insecure_backend_endpoint"
+        },
+        "redirectRes": {
+          "ok": false,
+          "error": "backend_redirect_rejected"
+        }
+      },
+      "rateLimitUi": {
+        "sidepanel": {
+          "aiBannerVisible": true,
+          "aiBannerText": "AI temporarily paused — using standard matchingTry AI again in ~12s",
+          "aiBannerRole": "status",
+          "aiBannerLive": "polite",
+          "intentStatus": "Search: \"compare top options on this store\""
+        },
+        "overlayAiText": "AI temporarily paused — using standard matchingTry AI again in ~12s",
+        "overlayAiRole": "status",
+        "overlayAiLive": "polite",
+        "overlayCards": [
+          "← Home",
+          "▶Search: \"compare top options on this store\" (Search products (e.g., headphones, keyboard)...)⚡ Apply",
+          "Sort: FeaturedList",
+          "Category: All categoriesList",
+          "▶ More (2/7)17 left"
+        ]
+      },
+      "screenshots": [
+        "b6-security-login-block.png",
+        "b6-rate-limit-sidepanel.png",
+        "b6-rate-limit-overlay.png"
+      ]
+    }
+  },
+  "uncaughtErrors": [],
+  "allPassed": true
+}

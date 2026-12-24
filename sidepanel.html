@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nudge</title>
+    <link rel="stylesheet" href="/src/sidepanel/styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">N</div>
+          <div>
+            <div class="brand-title-row">
+              <h1>Nudge</h1>
+              <span id="setup-stage-badge" class="stage-pill">First-time setup</span>
+            </div>
+            <p class="sub" data-i18n="brandSub">Navigate any website hands-free</p>
+          </div>
+        </div>
+        <button id="btn-toggle-overlay" class="btn-overlay-toggle" type="button" aria-pressed="false">
+          Enable Nudge
+        </button>
+      </header>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Nudge main sections" data-i18n-aria="navAriaLabel">
+        <button
+          id="tab-home"
+          class="nav-tab is-active"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="view-home"
+          data-view="home"
+          data-i18n="tabHome"
+        >
+          Home
+        </button>
+        <button
+          id="tab-setup"
+          class="nav-tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="view-setup"
+          data-view="setup"
+          data-i18n="tabSetup"
+        >
+          Setup
+        </button>
+        <button
+          id="tab-settings"
+          class="nav-tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="view-settings"
+          data-view="settings"
+          data-i18n="tabSettings"
+        >
+          Settings
+        </button>
+      </nav>
+
+      <!-- Always-visible page activation, readiness, and live gesture strip -->
+      <section class="card status-strip" aria-label="Activity and readiness status" data-i18n-aria="statusStripAria">
+        <div class="readiness-grid">
+          <div class="activity-item" id="chip-overlay-state">
+            <span class="status-dot" id="dot-overlay" aria-hidden="true"></span>
+            <span class="activity-label" data-i18n="labelSite">Page:</span>
+            <strong id="txt-overlay-state">Off</strong>
+          </div>
+          <div class="activity-item" id="chip-cam-state">
+            <span class="status-dot" id="dot-cam" aria-hidden="true"></span>
+            <span class="activity-label" data-i18n="labelCam">Camera:</span>
+            <strong id="txt-cam-state">Off</strong>
+          </div>
+          <div class="activity-item" id="chip-mic-state">
+            <span class="status-dot" id="dot-mic" aria-hidden="true"></span>
+            <span class="activity-label" data-i18n="labelMic">Mic:</span>
+            <strong id="txt-mic-state">Needs consent</strong>
+            <span id="voice-state-pill" class="sr-only">Off</span>
+          </div>
+          <div class="activity-item" id="chip-gesture-state">
+            <span class="status-dot" id="dot-gesture" aria-hidden="true"></span>
+            <span class="activity-label" data-i18n="labelGesture">Gesture:</span>
+            <strong id="txt-gesture-state">Inactive</strong>
+          </div>
+        </div>
+
+        <div id="tab-sync-banner" class="tab-sync-banner hidden" role="status">
+          <span id="tab-sync-text"></span>
+          <button id="btn-tab-local-action" type="button" class="btn-secondary btn-compact hidden"></button>
+        </div>
+
+        <div id="voice-conflict-note" class="notice-banner is-warning hidden" role="status"></div>
+
+        <div id="voice-transcript-box" class="voice-confirm-card hidden" role="region" aria-label="Voice command confirmation" data-i18n-aria="voiceConfirmAria">
+          <div class="voice-confirm-line">
+            <span class="muted-label" data-i18n="voiceHeardLabel">Heard:</span>
+            <span id="voice-raw-text">—</span>
+          </div>
+          <div class="voice-confirm-line">
+            <span class="muted-label" data-i18n="voiceUnderstoodLabel">Understood:</span>
+            <strong id="voice-interpreted-text">—</strong>
+          </div>
+          <div class="voice-repair-row">
+            <button id="btn-voice-confirm" type="button" class="btn-primary btn-compact" data-i18n="btnVoiceConfirm">Confirm</button>
+            <button id="btn-voice-correct" type="button" class="btn-secondary btn-compact" data-i18n="btnVoiceCorrect">Correct</button>
+            <button id="btn-voice-repeat" type="button" class="btn-secondary btn-compact" data-i18n="btnVoiceRepeat">Repeat</button>
+            <button id="btn-voice-cancel" type="button" class="btn-secondary btn-compact" data-i18n="btnVoiceCancel">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reusable Camera Preview Panel: shown in Setup Step 2 or when user toggles preview -->
+      <div id="camera-preview-slot-default" class="hidden">
+        <section id="camera-preview-panel" class="card camera-panel hidden" aria-label="Camera Preview" data-i18n-aria="camPreviewHeading">
+          <div class="card-head">
+            <h2 data-i18n="camPreviewHeading">Camera Preview</h2>
+            <span id="camera-perm-badge" class="status-text">Off</span>
+          </div>
+          <div class="video-wrap">
+            <video id="webcam" autoplay playsinline muted></video>
+            <canvas id="overlay-canvas"></canvas>
+            <div id="camera-placeholder" class="placeholder">
+              <p data-i18n="camPlaceholder">Camera is off. Video frames are processed strictly locally on your device.</p>
+            </div>
+          </div>
+          <div id="calib-banner" class="calib-banner hidden" role="status">
+            <div id="calib-text" data-i18n="calibBannerDefault">Calibrating...</div>
+            <div class="progress-track"><div id="calib-fill" class="progress-fill"></div></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Reusable Detailed Signal Meters Panel: only surfaced in Setup optional details or Settings diagnostics -->
+      <div id="signal-meters-slot-default" class="hidden">
+        <div id="signal-meters-panel" class="meters-block">
+          <div class="meters">
+            <div class="meter">
+              <div class="meter-head">
+                <span id="lbl-primary">Next / Select</span>
+                <span id="val-primary" class="mono-val">0.00</span>
+              </div>
+              <div class="bar-bg">
+                <div id="bar-primary" class="bar-fill"></div>
+                <div id="thresh-primary" class="thresh-mark" style="left: 55%"></div>
+              </div>
+            </div>
+
+            <div class="meter" id="prev-meter-wrap">
+              <div class="meter-head">
+                <span id="lbl-prev">Back / Up</span>
+                <span id="val-prev" class="mono-val">0.00</span>
+              </div>
+              <div class="bar-bg">
+                <div id="bar-prev" class="bar-fill prev"></div>
+                <div id="thresh-prev" class="thresh-mark" style="left: 55%"></div>
+              </div>
+            </div>
+
+            <div class="meter" id="secondary-meter-wrap">
+              <div class="meter-head">
+                <span id="lbl-secondary">Confirm</span>
+                <span id="val-secondary" class="mono-val">0.00</span>
+              </div>
+              <div class="bar-bg">
+                <div id="bar-secondary" class="bar-fill secondary"></div>
+                <div id="thresh-secondary" class="thresh-mark" style="left: 52%"></div>
+              </div>
+            </div>
+
+            <div class="meter" id="tertiary-meter-wrap">
+              <div class="meter-head">
+                <span id="lbl-tertiary">Switch mode</span>
+                <span id="val-tertiary" class="mono-val">0.00</span>
+              </div>
+              <div class="bar-bg">
+                <div id="bar-tertiary" class="bar-fill tertiary"></div>
+                <div id="thresh-tertiary" class="thresh-mark" style="left: 55%"></div>
+              </div>
+            </div>
+          </div>
+          <div id="last-command" class="diagnostic-box" data-i18n="lastCommandDefault">No commands yet</div>
+        </div>
+      </div>
+
+      <!-- VIEW 1: SIMPLIFIED HOME -->
+      <main id="view-home" class="view-panel" role="tabpanel" aria-labelledby="tab-home">
+        <section class="card goal-card">
+          <div class="card-head">
+            <h2 data-i18n="goalHeading">Home actions</h2>
+            <span id="intent-badge" class="status-tag">Ready</span>
+          </div>
+
+          <div class="home-actions-grid" aria-label="Primary actions">
+            <button id="btn-voice-mic" type="button" class="btn-primary home-action-btn">
+              Speak a goal
+            </button>
+            <button id="btn-home-browse" type="button" class="btn-secondary home-action-btn" data-i18n="btnHomeBrowse">
+              Browse this page
+            </button>
+            <button id="btn-home-web-search" type="button" class="btn-secondary home-action-btn" data-i18n="btnHomeWebSearch">
+              Search the web
+            </button>
+            <button id="btn-home-settings" type="button" class="btn-secondary home-action-btn" data-i18n="btnHomeSettings">
+              Settings
+            </button>
+          </div>
+
+          <label class="field-label" for="intent-goal-input" data-i18n="goalInputLabel">
+            Or type a goal — Nudge detects page actions or web search automatically
+          </label>
+          <div class="goal-input-group">
+            <input
+              id="intent-goal-input"
+              type="text"
+              placeholder="e.g., find headphones, fill my name, weather today"
+              data-i18n-placeholder="goalInputPlaceholder"
+            />
+            <button id="btn-apply-intent" type="button" class="btn-primary" data-i18n="btnApplyIntent">Run</button>
+            <button id="btn-clear-intent" type="button" class="btn-secondary btn-compact" data-i18n="btnClearIntent">Clear goal</button>
+          </div>
+
+          <div id="intent-status" class="status-note" role="status">
+            Speak a goal, browse this page, or type what you want to do.
+          </div>
+          <div id="ai-status-banner" class="ai-status-note hidden" role="status" aria-live="polite"></div>
+        </section>
+
+        <section class="card handsfree-card">
+          <div class="card-head">
+            <h2 data-i18n="handsfreeHeading">Sensors &amp; lifecycle</h2>
+            <span id="home-control-mode-label" class="status-tag">2-gesture</span>
+          </div>
+
+          <div class="quick-controls-grid">
+            <button id="btn-camera-home" type="button" class="btn-secondary">Enable Camera</button>
+            <button id="btn-pause-wake" type="button" class="btn-secondary" data-i18n="btnPauseWakeDefault">Pause overlay</button>
+          </div>
+
+          <div id="voice-status" class="status-note" role="status">
+            Mic is off. Gesture control still works independently.
+          </div>
+
+          <div id="voice-suggestion-banner" class="suggestion-card" role="region" aria-label="Voice mode suggestion" data-i18n-aria="voiceSuggestionAria">
+            <div class="suggestion-copy">
+              <div class="suggestion-title">
+                <span data-i18n="voiceSuggestionLabel">Suggested voice mode:</span>
+                <strong id="voice-suggestion-mode">Page Goal</strong>
+              </div>
+              <p id="voice-suggestion-reason" class="suggestion-reason">
+                Speak what you want to do on this page.
+              </p>
+            </div>
+            <div class="suggestion-actions">
+              <button id="btn-apply-voice-suggestion" type="button" class="btn-secondary btn-compact" data-i18n="btnApplyVoiceSuggestion">
+                Use suggestion
+              </button>
+              <button id="btn-open-voice-settings" type="button" class="btn-link btn-compact" data-i18n="btnOpenVoiceSettings">
+                Change manually
+              </button>
+            </div>
+          </div>
+
+          <div class="home-footer-links">
+            <button id="btn-toggle-cam-preview-home" type="button" class="btn-link">
+              Show camera preview
+            </button>
+            <button id="btn-go-setup-from-home" type="button" class="btn-link" data-i18n="btnGoSetupFromHome">
+              Setup guide
+            </button>
+            <button id="btn-shutdown-all" type="button" class="btn-link is-danger" data-i18n="btnShutdownAll">
+              Shut down
+            </button>
+          </div>
+          <div id="home-camera-slot"></div>
+        </section>
+      </main>
+
+      <!-- VIEW 2: GUIDED FIRST-TIME SETUP -->
+      <section id="view-setup" class="view-panel hidden" role="tabpanel" aria-labelledby="tab-setup">
+        <div class="card setup-card">
+          <div class="card-head">
+            <h2 data-i18n="setupHeading">Initial Setup</h2>
+            <span id="setup-step-label" class="status-tag">Step 1 / 3</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="setup-progress-fill" class="progress-fill" style="width: 33%"></div>
+          </div>
+
+          <!-- Step 1: Modality & Language -->
+          <div id="setup-step-1" class="setup-step">
+            <h3 data-i18n="setupStep1Title">Choose control method and language</h3>
+            <p class="helper-text" data-i18n="setupStep1Desc">
+              You can change these anytime in Settings.
+            </p>
+
+            <div class="choice-stack" role="radiogroup" aria-label="Control modality" data-i18n-aria="setupModalityAria">
+              <button type="button" class="choice-card is-selected" data-setup-modality="face">
+                <strong data-i18n="setupModFaceTitle">Face gestures</strong>
+                <span data-i18n="setupModFaceDesc">Turn your head or hold a blink to navigate and select</span>
+              </button>
+              <button type="button" class="choice-card" data-setup-modality="hand">
+                <strong data-i18n="setupModHandTitle">Hand gestures</strong>
+                <span data-i18n="setupModHandDesc">Lift your index finger or pinch in front of the camera</span>
+              </button>
+              <button type="button" class="choice-card" data-setup-modality="manual">
+                <strong data-i18n="setupModManualTitle">Voice or keyboard</strong>
+                <span data-i18n="setupModManualDesc">No camera needed — use microphone or keyboard shortcuts</span>
+              </button>
+            </div>
+
+            <div class="form-grid">
+              <label class="field-group">
+                <span data-i18n="setupControlModeLabel">Navigation mode</span>
+                <select id="setup-control-mode">
+                  <option value="two_motion" data-i18n="optTwoMotionSetup">2-gesture (Up/Down + Select)</option>
+                  <option value="single_switch" data-i18n="optSingleSwitchSetup">1-gesture (Auto-Scan)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="form-grid two-col">
+              <label class="field-group">
+                <span data-i18n="setupUiLangLabel">Interface language</span>
+                <select id="setup-ui-lang">
+                  <option value="en">English</option>
+                  <option value="vi">Tiếng Việt</option>
+                </select>
+              </label>
+              <label class="field-group">
+                <span data-i18n="setupVoiceLangLabel">Speech language</span>
+                <select id="setup-voice-lang">
+                  <option value="en-US">English (US)</option>
+                  <option value="vi-VN">Tiếng Việt</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="setup-actions">
+              <button id="btn-setup-skip-1" type="button" class="btn-secondary" data-i18n="btnSetupSkip1">Skip</button>
+              <button id="btn-setup-next-1" type="button" class="btn-primary" data-i18n="btnSetupNext1">Continue</button>
+            </div>
+          </div>
+
+          <!-- Step 2: Camera & Calibration / Safe Defaults -->
+          <div id="setup-step-2" class="setup-step hidden">
+            <h3 data-i18n="setupStep2Title">Permissions and quick calibration</h3>
+            <p class="helper-text" data-i18n="setupStep2Desc">
+              Camera preview only appears during setup or when enabled. Run 10-second calibration or keep safe defaults.
+            </p>
+
+            <div id="setup-camera-slot"></div>
+
+            <div class="permission-summary">
+              <div>
+                <span class="muted-label" data-i18n="setupCamPermLabel">Camera status:</span>
+                <strong id="setup-cam-perm-text">Not enabled</strong>
+              </div>
+              <div>
+                <span class="muted-label" data-i18n="setupMicPermLabel">Microphone status:</span>
+                <strong id="setup-mic-perm-text">Ready to grant when enabled</strong>
+              </div>
+            </div>
+
+            <div class="quick-controls-grid">
+              <button id="btn-camera" type="button" class="btn-primary" data-i18n="btnCamera">Enable Camera</button>
+              <button id="btn-calibrate" type="button" class="btn-secondary" data-i18n="btnCalibrate" disabled>Calibrate (10s)</button>
+              <button id="btn-setup-test-mic" type="button" class="btn-secondary" data-i18n="btnSetupTestMic">Test Microphone</button>
+              <button id="btn-setup-safe-defaults" type="button" class="btn-secondary" data-i18n="btnSetupSafeDefaults">Use safe defaults</button>
+            </div>
+
+            <div id="vision-status" class="status-note" role="status" data-i18n="visionStatusReady">
+              Ready. You can keep safe defaults and continue without turning on the camera yet.
+            </div>
+
+            <details id="setup-meters-drawer" class="details-drawer">
+              <summary data-i18n="setupMetersSummary">Detailed live signal meters (optional)</summary>
+              <div id="setup-meters-slot" class="drawer-body"></div>
+            </details>
+
+            <div class="setup-actions">
+              <button id="btn-setup-back-2" type="button" class="btn-secondary" data-i18n="btnSetupBack2">Back</button>
+              <button id="btn-setup-next-2" type="button" class="btn-primary" data-i18n="btnSetupNext2">Continue</button>
+            </div>
+          </div>
+
+          <!-- Step 3: Optional Auto-fill & Finish -->
+          <div id="setup-step-3" class="setup-step hidden">
+            <h3 data-i18n="setupStep3Title">Quick Auto-Fill profile (optional)</h3>
+            <p class="helper-text" data-i18n="setupStep3Desc">
+              Save your name or phone number so Nudge can preview and fill forms when you confirm.
+            </p>
+
+            <div class="form-grid">
+              <label class="field-group">
+                <span data-i18n="labelFullName">Full name</span>
+                <input id="setup-prof-name" type="text" placeholder="Enter full name (optional)" data-i18n-placeholder="setupNamePlaceholder" />
+              </label>
+              <label class="field-group">
+                <span data-i18n="labelPhone">Phone number</span>
+                <input id="setup-prof-phone" type="text" placeholder="Enter phone number (optional)" data-i18n-placeholder="setupPhonePlaceholder" />
+              </label>
+            </div>
+
+            <div class="setup-actions">
+              <button id="btn-setup-back-3" type="button" class="btn-secondary" data-i18n="btnSetupBack3">Back</button>
+              <button id="btn-setup-finish" type="button" class="btn-primary" data-i18n="btnSetupFinish">Finish and start</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: SETTINGS (with Developer & Diagnostics drawer collapsed at bottom) -->
+      <section id="view-settings" class="view-panel hidden" role="tabpanel" aria-labelledby="tab-settings">
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="settingsGestureHeading">Gestures and sensitivity</h2>
+            <button id="btn-toggle-cam-preview-settings" type="button" class="btn-link btn-compact">
+              Show camera
+            </button>
+          </div>
+          <div id="settings-camera-slot"></div>
+
+          <div class="form-grid">
+            <label class="field-group">
+              <span data-i18n="settingsModalityLabel">Control method</span>
+              <select id="sel-modality">
+                <option value="face" data-i18n="optModFace">Face (Head &amp; Eyes)</option>
+                <option value="hand" data-i18n="optModHand">Hand (Finger lift &amp; Pinch)</option>
+                <option value="manual" data-i18n="optModManual">No camera (Voice / Keys)</option>
+              </select>
+            </label>
+
+            <label class="field-group">
+              <span data-i18n="settingsControlModeLabel">Scan mode</span>
+              <select id="sel-control-mode">
+                <option value="two_motion" data-i18n="optTwoMotionSettings">2-gesture (Move + Select)</option>
+                <option value="single_switch" data-i18n="optSingleSwitchSettings">1-gesture (Auto-Scan)</option>
+              </select>
+            </label>
+
+            <label id="wrap-primary-sig" class="field-group">
+              <span data-i18n="settingsPrimarySigLabel">Move down gesture</span>
+              <select id="sel-primary-sig"></select>
+            </label>
+
+            <label id="wrap-prev-sig" class="field-group">
+              <span data-i18n="settingsPrevSigLabel">Move up gesture</span>
+              <select id="sel-prev-sig"></select>
+            </label>
+
+            <label id="wrap-secondary-sig" class="field-group">
+              <span data-i18n="settingsSecondarySigLabel">Select gesture (hold 4s for Back)</span>
+              <select id="sel-secondary-sig"></select>
+            </label>
+
+            <label id="wrap-tertiary-sig" class="field-group">
+              <span data-i18n="settingsTertiarySigLabel">Mode-switch gesture (optional)</span>
+              <select id="sel-tertiary-sig"></select>
+            </label>
+
+            <label class="field-group">
+              <span><span data-i18n="settingsSustainPrefix">Anti-twitch hold time:</span> <strong id="lbl-sustain">200ms</strong></span>
+              <input id="rng-sustain" type="range" min="100" max="500" step="20" value="200" />
+            </label>
+          </div>
+
+          <div id="gesture-warning" class="notice-banner is-warning hidden" role="status"></div>
+
+          <div class="button-row-equal">
+            <button id="btn-calibrate-settings" type="button" class="btn-secondary" data-i18n="btnCalibrateSettings">Calibrate (10s)</button>
+            <button id="btn-reset-thresh" type="button" class="btn-secondary" data-i18n="btnResetThresh">Reset safe defaults</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="settingsVoiceHeading">Voice and language</h2>
+          </div>
+          <div class="form-grid">
+            <label class="field-group">
+              <span data-i18n="settingsVoiceModeLabel">Voice mode</span>
+              <select id="sel-voice-mode">
+                <option value="intent" data-i18n="optVoiceIntent">Page Goal (Intent)</option>
+                <option value="command" data-i18n="optVoiceCommand">Commands</option>
+                <option value="dictation" data-i18n="optVoiceDictation">Dictation (text input)</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-grid two-col">
+            <label class="field-group">
+              <span data-i18n="settingsUiLangLabel">Interface language</span>
+              <select id="sel-ui-lang">
+                <option value="en">English</option>
+                <option value="vi">Tiếng Việt</option>
+              </select>
+            </label>
+            <label class="field-group">
+              <span data-i18n="settingsVoiceLangLabel">Speech language</span>
+              <select id="sel-voice-lang">
+                <option value="en-US">English (US)</option>
+                <option value="vi-VN">Tiếng Việt</option>
+              </select>
+            </label>
+          </div>
+          <p class="helper-text" data-i18n="settingsVoiceHelper">
+            Speech recognition only runs when you enable the Microphone. Suggested modes adapt to context without overriding your choice.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="settingsAutofillHeading">Auto-Fill profile</h2>
+          </div>
+          <div class="form-grid">
+            <label class="field-group">
+              <span data-i18n="labelFullName">Full name</span>
+              <input id="prof-name" type="text" placeholder="Full name" data-i18n-placeholder="profNamePlaceholder" />
+            </label>
+            <label class="field-group">
+              <span data-i18n="labelPhone">Phone number</span>
+              <input id="prof-phone" type="text" placeholder="Phone number" data-i18n-placeholder="profPhonePlaceholder" />
+            </label>
+            <label class="field-group">
+              <span data-i18n="labelAddress">Address</span>
+              <input id="prof-address" type="text" placeholder="Shipping address" data-i18n-placeholder="profAddressPlaceholder" />
+            </label>
+          </div>
+          <button id="btn-save-profile" type="button" class="btn-secondary full-width" data-i18n="btnSaveProfile">Save profile</button>
+          <p id="settings-save-note" class="status-note hidden" role="status"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="settingsGuideHeading">Setup guide</h2>
+          </div>
+          <p class="helper-text" data-i18n="settingsGuideDesc">Re-run the 3-step guide to verify your camera or control settings.</p>
+          <button id="btn-restart-setup" type="button" class="btn-secondary full-width" data-i18n="btnRestartSetup">
+            Reopen setup guide
+          </button>
+        </div>
+
+        <details id="settings-dev-drawer" class="card details-drawer">
+          <summary class="drawer-summary" data-i18n="devDrawerSummary">Developer &amp; diagnostic tools</summary>
+          <div class="drawer-body">
+            <div class="card-head">
+              <h2 data-i18n="devSimHeading">Control simulator and demo page</h2>
+              <span id="mode-pill" class="status-tag">2-gesture</span>
+            </div>
+            <div class="sim-grid">
+              <button id="sim-prev" type="button" class="btn-secondary" data-i18n="simPrev">Up</button>
+              <button id="sim-next" type="button" class="btn-secondary" data-i18n="simNext">Down</button>
+              <button id="sim-select" type="button" class="btn-primary" data-i18n="simSelect">Select</button>
+              <button id="sim-back" type="button" class="btn-secondary" data-i18n="simBack">Back</button>
+            </div>
+            <button id="btn-open-sandbox" type="button" class="btn-secondary full-width" data-i18n="btnOpenSandbox">
+              Open Demo Sandbox
+            </button>
+
+            <div class="card-head">
+              <h2 data-i18n="devAiHeading">AI &amp; Backend Diagnostics</h2>
+            </div>
+            <label class="checkbox-row">
+              <input id="chk-mock-ai" type="checkbox" checked />
+              <span data-i18n="chkMockAiLabel">Enable Mock AI fallback when interpreting goals</span>
+            </label>
+            <div id="llm-policy-note" class="diagnostic-box">
+              LLM Backend Proxy: Checking policy…
+            </div>
+
+            <div class="card-head">
+              <h2 data-i18n="devMetersHeading">Live signal meters</h2>
+            </div>
+            <div id="settings-meters-slot"></div>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <script type="module" src="/src/sidepanel/main.ts"></script>
+  </body>
+</html>

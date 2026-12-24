@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ForgeMart — Demo Store (Dense Controls &amp; Complex Form)</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+      header {
+        background: #ffffff;
+        border-bottom: 1px solid #cbd5e1;
+        padding: 8px 20px;
+      }
+      .top-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+      .top-links a {
+        color: #475569;
+        text-decoration: none;
+        padding: 2px 6px;
+        background: #f8fafc;
+        border-radius: 4px;
+        border: 1px solid #e2e8f0;
+      }
+      .nav-main {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .logo {
+        font-weight: 800;
+        font-size: 18px;
+        color: #2563eb;
+      }
+      .search-form {
+        display: flex;
+        flex: 1;
+        max-width: 420px;
+        gap: 4px;
+      }
+      .search-form input {
+        flex: 1;
+        padding: 6px 10px;
+        border: 1px solid #94a3b8;
+        border-radius: 6px;
+        font-size: 13px;
+      }
+      .tiny-btn {
+        padding: 5px 10px;
+        font-size: 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        cursor: pointer;
+      }
+      .tiny-btn.primary {
+        background: #2563eb;
+        color: #fff;
+        border-color: #2563eb;
+      }
+      .tiny-btn.danger {
+        background: #ef4444;
+        color: #fff;
+        border-color: #dc2626;
+      }
+      main {
+        max-width: 1020px;
+        margin: 18px auto;
+        padding: 0 16px;
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 16px;
+      }
+      .panel {
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 14px;
+      }
+      .products {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px;
+        padding: 8px 10px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 12px;
+      }
+      .filter-bar label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: #334155;
+        font-weight: 600;
+      }
+      .filter-bar select {
+        padding: 4px 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        font-size: 12px;
+      }
+      .product-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .price {
+        color: #dc2626;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .checkout-form {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .checkout-form input {
+        padding: 6px 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 13px;
+      }
+      .status-box {
+        margin-top: 10px;
+        padding: 8px 10px;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 8px;
+        font-size: 13px;
+      }
+      footer {
+        max-width: 1020px;
+        margin: 24px auto 80px;
+        padding: 12px 16px;
+        border-top: 1px solid #cbd5e1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        font-size: 12px;
+        color: #64748b;
+      }
+      .sim-bar {
+        position: fixed;
+        bottom: 14px;
+        left: 14px;
+        max-width: calc(100vw - 280px);
+        flex-wrap: wrap;
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1px solid #334155;
+        border-radius: 12px;
+        padding: 8px 10px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        z-index: 99999;
+        font-size: 12px;
+      }
+      .sim-bar button {
+        background: #1e293b;
+        color: #f8fafc;
+        border: 1px solid #475569;
+        border-radius: 6px;
+        padding: 5px 9px;
+        font-size: 12px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .sim-bar button.accent {
+        background: #2563eb;
+        border-color: #3b82f6;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav class="top-links" aria-label="Secondary menu">
+        <a href="#home">Home</a>
+        <a href="#flash-sale">Flash Deals</a>
+        <a href="#categories">Categories</a>
+        <a href="#history">History</a>
+        <a href="#notifications">Notifications (3)</a>
+        <a href="#support">Support</a>
+        <a href="#settings">Settings</a>
+        <a href="#account">Account</a>
+      </nav>
+      <div class="nav-main">
+        <div class="logo">ForgeMart</div>
+        <form id="search-form" class="search-form">
+          <input id="search-input" type="search" placeholder="Search products (e.g., headphones, keyboard)..." />
+          <button type="submit" class="tiny-btn primary">Search</button>
+        </form>
+        <button id="btn-view-cart" class="tiny-btn">View Cart (<span id="cart-count">1</span>)</button>
+        <button id="btn-track-order" class="tiny-btn">Track Order</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel">
+        <h2 style="margin: 0 0 6px; font-size: 16px">Featured Products</h2>
+        <p style="margin: 0; font-size: 12px; color: #64748b">
+          Simulated e-commerce storefront with dense small controls designed to challenge fine motor navigation.
+        </p>
+        <div class="filter-bar" id="filter-bar" data-filter-group="product-filters">
+          <label for="filter-category">
+            Category
+            <select id="filter-category" name="category">
+              <option value="all">All categories</option>
+              <option value="audio">Audio</option>
+              <option value="keyboard">Keyboards</option>
+              <option value="ergonomic">Ergonomics</option>
+            </select>
+          </label>
+          <label for="filter-sort">
+            Sort
+            <select id="filter-sort" name="sort">
+              <option value="featured">Featured</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+            </select>
+          </label>
+          <label for="filter-instock">
+            <input id="filter-instock" type="checkbox" name="inStock" />
+            In stock only
+          </label>
+          <button type="button" id="btn-reset-filters" class="tiny-btn">Reset filters</button>
+        </div>
+        <div id="product-list" class="products"></div>
+        <div id="activity-log" class="status-box">Status: Ready.</div>
+      </section>
+
+      <aside class="panel">
+        <h2 style="margin: 0 0 8px; font-size: 16px">Shipping Information</h2>
+        <form id="checkout-form" class="checkout-form">
+          <input name="fullName" required placeholder="Recipient full name" />
+          <input name="phone" required placeholder="Phone number" />
+          <input name="email" type="email" required placeholder="Receipt email" />
+          <input name="address" required placeholder="Shipping address" />
+          <label style="font-size: 12px; color: #475569; display: flex; flex-direction: column; gap: 4px;">
+            Shipping method
+            <select id="checkout-shipping" name="shipping">
+              <option value="standard">Standard shipping (2–3 days)</option>
+              <option value="express">Same-day express</option>
+              <option value="pickup">Store pickup</option>
+            </select>
+          </label>
+          <button type="submit" class="tiny-btn primary">Place Order &amp; Pay</button>
+          <button type="button" id="btn-clear-cart" class="tiny-btn danger">Clear entire cart</button>
+        </form>
+      </aside>
+    </main>
+
+    <footer>
+      <a href="#cookie">Cookie Settings</a>
+      <a href="#privacy">Privacy Policy</a>
+      <a href="#terms">Terms of Use</a>
+      <a href="#facebook">Facebook</a>
+      <a href="#ads">Advertising</a>
+      <a href="#recruit">Careers</a>
+    </footer>
+
+    <div class="sim-bar" id="sandbox-sim-bar">
+      <span>Quick test (or use Side Panel):</span>
+      <button id="sb-toggle" class="accent">Enable Nudge</button>
+      <button id="sb-mode">Mode: 2-Gesture</button>
+      <button id="sb-prev">⏮️ Up</button>
+      <button id="sb-next">⏭️ Down</button>
+      <button id="sb-select">✅ Select</button>
+      <button id="sb-back">⬅️ Back</button>
+    </div>
+
+    <script type="module" src="/src/sandbox/sandbox.ts"></script>
+  </body>
+</html>
