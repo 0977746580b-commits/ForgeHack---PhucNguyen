@@ -760,6 +760,54 @@ test('Task 2 Cross-Tab Sync Coordinator covers all 8 activation, navigation, rec
   assert.equal(scriptInjections.includes(5), false, 'Disabled state must never inject idle tabs');
 });
 
+test('Cross-tab sync fails when a live content script does not acknowledge the request', async () => {
+  const existingScriptCoordinator = new TabCompanionSyncCoordinator({
+    getGlobalEnabled: async () => false,
+    getExtensionOrigin: () => 'chrome-extension://nudge-ext-id',
+    tabs: {
+      get: async () => ({ id: 42, url: 'https://sync-failure.example/', status: 'complete' }),
+      sendMessage: async (_tabId, message) => {
+        if (message.type === 'PING') return { ok: true };
+        throw new Error('Receiving end disconnected during sync');
+      },
+    },
+  });
+
+  const existingResult = await existingScriptCoordinator.syncTab(42, {
+    overrideGlobalEnabled: true,
+  });
+  assert.equal(existingResult.ok, false);
+  assert.equal(existingResult.state, 'sync_failed');
+  assert.equal(existingResult.injected, false);
+  assert.match(existingResult.errorMessage ?? '', /did not acknowledge/);
+
+  let injected = false;
+  const injectedScriptCoordinator = new TabCompanionSyncCoordinator({
+    getGlobalEnabled: async () => false,
+    getExtensionOrigin: () => 'chrome-extension://nudge-ext-id',
+    tabs: {
+      get: async () => ({ id: 43, url: 'https://sync-failure-after-injection.example/', status: 'complete' }),
+      sendMessage: async (_tabId, message) => {
+        if (message.type === 'PING') return injected ? { ok: true } : undefined;
+        return undefined;
+      },
+    },
+    scripting: {
+      executeScript: async () => {
+        injected = true;
+      },
+    },
+  });
+
+  const injectedResult = await injectedScriptCoordinator.syncTab(43, {
+    overrideGlobalEnabled: true,
+  });
+  assert.equal(injectedResult.ok, false);
+  assert.equal(injectedResult.state, 'sync_failed');
+  assert.equal(injectedResult.injected, true);
+  assert.match(injectedResult.errorMessage ?? '', /did not acknowledge/);
+});
+
 test('Task 1 & 2 Source Contracts: metrics removed, singleton & PING guarded, and mic never auto-activates on sync', () => {
   const overlayUiSrc = readFileSync(resolve('src/content/overlayUI.ts'), 'utf8');
   assert.equal(overlayUiSrc.includes('nudge-metrics'), false);
