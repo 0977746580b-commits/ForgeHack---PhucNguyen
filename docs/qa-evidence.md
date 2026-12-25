@@ -70,4 +70,6 @@ The recovery path only sends page-status or overlay-enable messages. It does not
 
 The follow-up fix is committed as `bf83f67a565363943db2b3975b5db01010dcbea3` and pushed to `fix/final-accessibility-qa`. It has not been merged. PR #1 remains open at [0977746580b-commits/ForgeHack---PhucNguyen#1](https://github.com/0977746580b-commits/ForgeHack---PhucNguyen/pull/1).
 
-The follow-up Prelint review approved `bf83f67`. The visible timeline contains no new substantive Prelint comment, inline finding, or severity classification after that approval. The PR binder was unavailable in this session, and unauthenticated GitHub API calls were rate-limited, so CI/merge status is not claimed beyond the open PR page.
+The follow-up Prelint reviews approved `bf83f67` and the documentation commit `52f233f`. The earlier Prelint comment remains the substantive follow-up finding: it agrees that the failure is truthful, temporary failures are separated from restrictions, recovery is one-shot, and microphone startup is safely blocked; it still recommends a separately accessible retry control (keyboard/gesture, or another bounded retry affordance) for users who cannot manually reload. No such new UI feature was added in this scoped regression fix. The concern is recorded as an unimplemented follow-up, not as a verified correctness defect in the bounded recovery behavior.
+
+The PR binder was unavailable in this session, and unauthenticated GitHub API calls were rate-limited, so CI/merge status is not claimed beyond the open PR page.
