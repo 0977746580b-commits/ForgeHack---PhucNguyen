@@ -62,6 +62,7 @@ import {
   directRecoveryFailureMessage,
   recoverSidePanelEnableSync,
   resolveActiveTabStatusSync,
+  resolveSidePanelRetry,
   type SidePanelSyncResponse,
 } from './syncRecovery';
 
@@ -292,6 +293,8 @@ let overlayHiddenLocally = false;
 let overlaySleeping = false;
 let tabRestrictionMessage: string | null = null;
 let tabSyncFailureMessage: string | null = null;
+let tabRetryInFlight = false;
+let tabRetryGeneration = 0;
 let cameraInitToken = 0;
 let cameraStarting = false;
 let wasTrackingDetected = false;
@@ -601,14 +604,27 @@ function syncActivityStrip(): void {
     txtOverlayState.textContent = tr(uiLang, 'Waiting for page', 'Chờ tải trang');
   }
 
+  btnTabLocalAction.title = '';
+  btnTabLocalAction.removeAttribute('aria-busy');
   if (tabRestrictionMessage) {
     tabSyncBanner.className = 'tab-sync-banner is-warning';
     tabSyncText.textContent = tabRestrictionMessage;
+    btnTabLocalAction.disabled = false;
     btnTabLocalAction.classList.add('hidden');
   } else if (tabSyncFailureMessage) {
     tabSyncBanner.className = 'tab-sync-banner is-warning';
     tabSyncText.textContent = tabSyncFailureMessage;
-    btnTabLocalAction.classList.add('hidden');
+    btnTabLocalAction.textContent = tabRetryInFlight
+      ? tr(uiLang, 'Retrying...', 'Đang thử lại...')
+      : tr(uiLang, 'Retry connection', 'Thử kết nối lại');
+    btnTabLocalAction.title = tr(
+      uiLang,
+      'Activate or use your Select gesture to try reconnecting once.',
+      'Bấm nút hoặc dùng cử chỉ Chọn để thử kết nối lại một lần.'
+    );
+    btnTabLocalAction.setAttribute('aria-busy', tabRetryInFlight ? 'true' : 'false');
+    btnTabLocalAction.disabled = tabRetryInFlight;
+    btnTabLocalAction.classList.remove('hidden');
   } else if (globalCompanionEnabled && overlayHiddenLocally) {
     tabSyncBanner.className = 'tab-sync-banner is-warning';
     tabSyncText.textContent = tr(
@@ -616,6 +632,7 @@ function syncActivityStrip(): void {
       'Hidden on this page only (other tabs remain active).',
       'Đang ẩn riêng trên trang này (các tab khác vẫn bật).'
     );
+    btnTabLocalAction.disabled = false;
     btnTabLocalAction.textContent = tr(uiLang, 'Show on this page', 'Hiện lại trang này');
     btnTabLocalAction.classList.remove('hidden');
   } else if (globalCompanionEnabled && overlaySleeping) {
@@ -625,6 +642,7 @@ function syncActivityStrip(): void {
       'Paused — camera keeps listening so a 4s gesture hold wakes Nudge.',
       'Đang tạm nghỉ — camera vẫn chờ để giữ cử chỉ 4s đánh thức Nudge.'
     );
+    btnTabLocalAction.disabled = false;
     btnTabLocalAction.textContent = tr(uiLang, 'Hide on this page', 'Ẩn trang này');
     btnTabLocalAction.classList.remove('hidden');
   } else if (globalCompanionEnabled && overlayActive) {
@@ -647,11 +665,13 @@ function syncActivityStrip(): void {
               'Overlay active on page — enable Camera or Mic to control hands-free.',
               'Lớp phủ đã hiện — hãy bật Camera hoặc Micro để điều khiển rảnh tay.'
             );
+    btnTabLocalAction.disabled = false;
     btnTabLocalAction.textContent = tr(uiLang, 'Hide on this page', 'Ẩn trang này');
     btnTabLocalAction.classList.remove('hidden');
   } else {
     tabSyncBanner.className = 'tab-sync-banner hidden';
     tabSyncText.textContent = '';
+    btnTabLocalAction.disabled = false;
     btnTabLocalAction.classList.add('hidden');
   }
 
@@ -915,6 +935,8 @@ function applyTabStatusSnapshot(status?: ExtensionMessage['status']): void {
 }
 
 async function syncActiveTabStatus(): Promise<void> {
+  tabRetryGeneration++;
+  tabRetryInFlight = false;
   globalCompanionEnabled = await loadCompanionEnabled();
   tabRestrictionMessage = null;
   tabSyncFailureMessage = null;
@@ -1301,6 +1323,8 @@ async function applyIntentFromSidepanel(goalText: string): Promise<void> {
 }
 
 async function performFullShutdown(): Promise<void> {
+  tabRetryGeneration++;
+  tabRetryInFlight = false;
   stopVoiceSafe(tr(uiLang, 'Nudge shut down everywhere', 'Đã tắt toàn bộ Nudge'));
   stopCamera();
   globalCompanionEnabled = false;
@@ -1339,7 +1363,48 @@ async function performFullShutdown(): Promise<void> {
   updateVoiceUi();
 }
 
+async function retryActiveTabConnection(): Promise<void> {
+  if (tabRestrictionMessage || !tabSyncFailureMessage || !globalCompanionEnabled || tabRetryInFlight) {
+    return;
+  }
+
+  const retryGen = ++tabRetryGeneration;
+  tabRetryInFlight = true;
+  syncActivityStrip();
+  try {
+    // This is the only direct attempt for one explicit retry activation.
+    const result = await sendToActiveTab(
+      { type: 'SYNC_GLOBAL_COMPANION', enabled: true },
+      true
+    );
+    if (retryGen !== tabRetryGeneration) return;
+    const resolved = resolveSidePanelRetry(result, uiLang);
+    tabRestrictionMessage = resolved.restrictionMessage;
+    tabSyncFailureMessage = resolved.syncErrorMessage;
+    applyTabStatusSnapshot(resolved.status);
+    if (!resolved.status && !resolved.restrictionMessage && resolved.syncErrorMessage) {
+      intentStatus.textContent = resolved.syncErrorMessage;
+    }
+  } finally {
+    if (retryGen === tabRetryGeneration) {
+      tabRetryInFlight = false;
+      updateOverlayToggleButton();
+      updateVoiceUi();
+    }
+  }
+}
+
 async function emitCommand(cmd: MotionCommand): Promise<void> {
+  if (cmd === 'SELECT' && tabSyncFailureMessage) {
+    lastCommandEl.textContent = tr(
+      uiLang,
+      `Latest command: RETRY_CONNECTION (${new Date().toLocaleTimeString()})`,
+      `Lệnh gần nhất: THU_KET_NOI_LAI (${new Date().toLocaleTimeString()})`
+    );
+    await retryActiveTabConnection();
+    return;
+  }
+
   lastCommandEl.textContent = tr(
     uiLang,
     `Latest command: ${cmd} (${new Date().toLocaleTimeString()})`,
@@ -2482,6 +2547,8 @@ async function init(): Promise<void> {
           activeTabTarget.tabId === null ||
           senderTabId === activeTabTarget.tabId
         ) {
+          tabRetryGeneration++;
+          tabRetryInFlight = false;
           tabRestrictionMessage = null;
           tabSyncFailureMessage = null;
           applyTabStatusSnapshot(msg.status);
@@ -2539,6 +2606,8 @@ async function init(): Promise<void> {
         })
       : null;
   tabEvents?.onActivated?.addListener(() => {
+    tabRetryGeneration++;
+    tabRetryInFlight = false;
     overlayHiddenLocally = false;
     tabRestrictionMessage = null;
     tabSyncFailureMessage = null;
@@ -2553,6 +2622,8 @@ async function init(): Promise<void> {
   });
   tabEvents?.onUpdated?.addListener((_tabId: number, changeInfo: { status?: string; url?: string }) => {
     if (changeInfo.url) {
+      tabRetryGeneration++;
+      tabRetryInFlight = false;
       overlayHiddenLocally = false;
       tabRestrictionMessage = null;
       tabSyncFailureMessage = null;
@@ -2783,6 +2854,10 @@ async function init(): Promise<void> {
 
   btnTabLocalAction.onclick = async () => {
     if (tabRestrictionMessage || !globalCompanionEnabled) return;
+    if (tabSyncFailureMessage) {
+      await retryActiveTabConnection();
+      return;
+    }
     const showLocally = overlayHiddenLocally;
     if (!showLocally) {
       stopVoiceSafe(tr(uiLang, 'Hidden Nudge on this page', 'Đã tạm ẩn Nudge trên trang này'));

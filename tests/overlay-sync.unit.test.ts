@@ -33,6 +33,7 @@ import {
   directRecoveryFailureMessage,
   recoverSidePanelEnableSync,
   resolveActiveTabStatusSync,
+  resolveSidePanelRetry,
   type SidePanelDirectRecoveryResult,
   type SidePanelSyncResponse,
 } from '../src/sidepanel/syncRecovery';
@@ -1034,6 +1035,94 @@ test('Side Panel sync_failed recovery: runs 1 bounded direct injection/sync with
   assert.equal(idleResolved.recoveryAttempted, false);
   assert.equal(idleResolved.restrictionMessage, null);
   assert.equal(idleResolved.syncErrorMessage, null);
+});
+
+test('Bounded accessibility retry: classifies results, localizes affordance copy, and reuses existing paths', () => {
+  const status: ExtensionMessage['status'] = {
+    enabled: true,
+    globalEnabled: true,
+    hiddenLocally: false,
+    sleeping: false,
+    compact: true,
+    viewMode: 'home',
+    url: 'https://eligible.example.com/',
+    activeGoal: null,
+  };
+
+  const success = resolveSidePanelRetry({ ok: true, status }, 'en');
+  assert.equal(success.status, status);
+  assert.equal(success.restrictionMessage, null);
+  assert.equal(success.syncErrorMessage, null);
+
+  const failedStatus = resolveSidePanelRetry({ ok: false, status }, 'en');
+  assert.equal(failedStatus.status, undefined);
+  assert.equal(failedStatus.restrictionMessage, null);
+  assert.equal(failedStatus.syncErrorMessage, directRecoveryFailureMessage('en'));
+
+  const restricted = resolveSidePanelRetry(
+    { ok: false, restricted: true, errorMessage: 'This page is restricted.' },
+    'en'
+  );
+  assert.equal(restricted.status, undefined);
+  assert.equal(restricted.restrictionMessage, 'This page is restricted.');
+  assert.equal(restricted.syncErrorMessage, null);
+
+  const failedVi = resolveSidePanelRetry(null, 'vi');
+  assert.equal(failedVi.restrictionMessage, null);
+  assert.equal(failedVi.syncErrorMessage, directRecoveryFailureMessage('vi'));
+
+  assert.match(directRecoveryFailureMessage('en'), /Retry connection/i);
+  assert.match(directRecoveryFailureMessage('en'), /Select gesture/i);
+  assert.match(directRecoveryFailureMessage('vi'), /Thử kết nối lại/);
+  assert.match(directRecoveryFailureMessage('vi'), /cử chỉ Chọn/);
+});
+
+test('Side Panel retry source contracts: one bounded direct sync, accessible button, Select gesture, and consent isolation', () => {
+  const sidepanelSrc = readFileSync(resolve('src/sidepanel/main.ts'), 'utf8');
+  const retryIdx = sidepanelSrc.indexOf('async function retryActiveTabConnection()');
+  const retryEndIdx = sidepanelSrc.indexOf('async function emitCommand(', retryIdx);
+  assert.ok(retryIdx > 0 && retryEndIdx > retryIdx);
+  const retryBlock = sidepanelSrc.slice(retryIdx, retryEndIdx);
+  assert.equal((retryBlock.match(/sendToActiveTab\(/g) || []).length, 1);
+  assert.match(retryBlock, /SYNC_GLOBAL_COMPANION/);
+  assert.match(retryBlock, /enabled: true/);
+  assert.match(retryBlock, /tabRetryInFlight/);
+  assert.match(retryBlock, /retryGen !== tabRetryGeneration/);
+  assert.match(retryBlock, /tabRetryInFlight = false/);
+  assert.equal(retryBlock.includes('getUserMedia'), false);
+  assert.equal(retryBlock.includes('startCamera'), false);
+  assert.equal(retryBlock.includes('voiceController.start'), false);
+  assert.equal(retryBlock.includes('confirmationToken'), false);
+
+  const emitIdx = sidepanelSrc.indexOf('async function emitCommand(');
+  const emitEndIdx = sidepanelSrc.indexOf('function pushGestureFeedbackSnapshot(', emitIdx);
+  const emitBlock = sidepanelSrc.slice(emitIdx, emitEndIdx);
+  assert.match(emitBlock, /cmd === 'SELECT' && tabSyncFailureMessage/);
+  assert.match(emitBlock, /retryActiveTabConnection\(\)/);
+
+  const buttonIdx = sidepanelSrc.indexOf('btnTabLocalAction.onclick = async () =>');
+  const buttonEndIdx = sidepanelSrc.indexOf('btnApplyVoiceSuggestion.onclick', buttonIdx);
+  const buttonBlock = sidepanelSrc.slice(buttonIdx, buttonEndIdx);
+  assert.match(buttonBlock, /tabSyncFailureMessage/);
+  assert.match(buttonBlock, /retryActiveTabConnection\(\)/);
+  assert.match(buttonBlock, /tabRestrictionMessage \|\| !globalCompanionEnabled/);
+
+  const syncFailureIdx = sidepanelSrc.indexOf('tabSyncText.textContent = tabSyncFailureMessage;');
+  assert.ok(syncFailureIdx > 0);
+  const syncFailureBlock = sidepanelSrc.slice(syncFailureIdx, syncFailureIdx + 600);
+  assert.match(syncFailureBlock, /Retry connection/);
+  assert.match(syncFailureBlock, /Thử kết nối lại/);
+  assert.match(syncFailureBlock, /aria-busy/);
+  assert.match(syncFailureBlock, /Select gesture/);
+
+  const voiceIdx = sidepanelSrc.indexOf('async function toggleVoiceListening(');
+  const voiceEndIdx = sidepanelSrc.indexOf('async function setVoiceModeExplicit(', voiceIdx);
+  const voiceBlock = sidepanelSrc.slice(voiceIdx, voiceEndIdx);
+  assert.match(voiceBlock, /if \(tabSyncFailureMessage\)/);
+
+  const html = readFileSync(resolve('sidepanel.html'), 'utf8');
+  assert.match(html, /id="tab-sync-banner"[^>]*role="status"/);
+  assert.match(html, /id="btn-tab-local-action"[^>]*type="button"/);
 });
 
 test('Task 1 & 2 Source Contracts: metrics removed, singleton & PING guarded, and mic never auto-activates on sync', () => {

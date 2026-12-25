@@ -70,6 +70,37 @@ The recovery path only sends page-status or overlay-enable messages. It does not
 
 The follow-up fix is committed as `bf83f67a565363943db2b3975b5db01010dcbea3` and pushed to `fix/final-accessibility-qa`. It has not been merged. PR #1 remains open at [0977746580b-commits/ForgeHack---PhucNguyen#1](https://github.com/0977746580b-commits/ForgeHack---PhucNguyen/pull/1).
 
-The follow-up Prelint reviews approved `bf83f67` and the documentation commit `52f233f`. The earlier Prelint comment remains the substantive follow-up finding: it agrees that the failure is truthful, temporary failures are separated from restrictions, recovery is one-shot, and microphone startup is safely blocked; it still recommends a separately accessible retry control (keyboard/gesture, or another bounded retry affordance) for users who cannot manually reload. No such new UI feature was added in this scoped regression fix. The concern is recorded as an unimplemented follow-up, not as a verified correctness defect in the bounded recovery behavior.
+The follow-up Prelint reviews approved `bf83f67`, `52f233f`, and `e427893`. The earlier Prelint comment (`#issuecomment-8070522313`) remained the substantive follow-up finding: it agreed that the failure is truthful, temporary failures are separated from restrictions, recovery is one-shot, and microphone startup is safely blocked, and recommended an accessible retry control (keyboard/gesture, or another bounded retry affordance) for users who cannot manually reload.
 
-The PR binder was unavailable in this session, and unauthenticated GitHub API calls were rate-limited, so CI/merge status is not claimed beyond the open PR page.
+## Accessibility retry follow-up
+
+**Date:** 2026-12-26  
+**Scope:** Address Prelint's remaining accessibility concern on PR #1 (`#issuecomment-8070522313`) without adding unrelated features or loosening sensor consent gates.
+
+### Reused existing retry paths and bounded behavior
+
+1. **Existing banner button (`#btn-tab-local-action`)**: When `tabSyncFailureMessage` is active (and `tabRestrictionMessage` is null and `globalCompanionEnabled` is true), `#tab-sync-banner` (`role="status"`) keeps the existing keyboard-focusable `<button type="button">` visible with localized labels (`Retry connection` / `Thử kết nối lại`, and `Retrying...` / `Đang thử lại...` with `aria-busy="true"` and `disabled = true` while in flight).
+2. **Existing camera gesture path (`emitCommand('SELECT')`)**: When camera tracking (or the Side Panel simulator `Select` control) emits `SELECT` while `tabSyncFailureMessage` is set, `emitCommand('SELECT')` routes to `retryActiveTabConnection()` rather than dropping `COMMAND` against a disconnected tab. This supports both 1-gesture (`single_switch`) and 2-gesture (`two_motion`) users who already have camera tracking active.
+3. **One bounded attempt per explicit activation**: `retryActiveTabConnection()` in `src/sidepanel/main.ts` executes at most one direct `sendToActiveTab({ type: 'SYNC_GLOBAL_COMPANION', enabled: true }, true)` pass per click or gesture activation, guarded by `tabRetryInFlight` and a generation token (`tabRetryGeneration`) that cancels stale completion updates if the user switches tabs, navigates, or runs full shutdown. No background timers, polling, or retry loops are added.
+4. **Updated EN/VI failure wording**: `directRecoveryFailureMessage()` in `src/sidepanel/syncRecovery.ts` now informs users that global Nudge stays enabled for supported tabs and tells them they can use `Retry connection` (`Thử kết nối lại`), their `Select gesture` (`cử chỉ Chọn`), or reload and try again.
+5. **Consent and safety isolation**: Neither `retryActiveTabConnection()` nor `resolveSidePanelRetry()` calls `getUserMedia`, starts camera or microphone tracking, or touches confirmation tokens / `EXECUTE_BROWSER_INTENT`. Permanently restricted pages (`tabRestrictionMessage`) never display or allow retry.
+
+### Honest limitation: spoken voice retry without active microphone
+
+A genuinely hands-free **spoken voice retry** while the microphone is off is **not feasible** without breaking explicit microphone consent and safety boundaries:
+
+- Microphone access is strictly opt-in, and `toggleVoiceListening()` (`src/sidepanel/main.ts`) intentionally refuses to start speech recognition when `tabSyncFailureMessage` is active so microphone activation never triggers secondary recovery loops on an unverified tab.
+- Adding an always-on background voice listener or auto-starting the microphone during sync failure would violate Nudge's privacy and consent model (`docs/product-spec.md`).
+- Consequently, touchless retry on `sync_failed` is available when camera gesture tracking is already active (or via keyboard/switch focus on `#btn-tab-local-action`), while pure voice-only retry without prior camera/keyboard/pointer input remains unsupported by design.
+
+### Additional regression & live preview verification
+
+- **Tests added in `tests/overlay-sync.unit.test.ts`**:
+  - `resolveSidePanelRetry()` handling for `{ ok: true, status }`, `{ ok: false, status }`, restricted failure, `null` response, and localized EN/VI `Retry connection` / `Select gesture` guidance.
+  - Source contracts verifying one `sendToActiveTab` (`SYNC_GLOBAL_COMPANION`) call inside `retryActiveTabConnection()`, `tabRetryInFlight` + `tabRetryGeneration` guards, `emitCommand('SELECT')` and `#btn-tab-local-action` routing, `toggleVoiceListening()` sync-failure block, and absence of sensor/confirmation calls.
+- **`npm test`**: **117 passed, 0 failed**
+- **`npm run typecheck`**: **passed**
+- **`npm run build`**: **passed**
+- **`npm run eval:safety`**: **28/28 (100%)** (timestamp-only diff on `eval/results/safety-benchmark-latest.{json,md}` reverted with `git checkout --`)
+- **Side Panel live preview (`sidepanel.html` via Vite)**: Verified `Try again` status, `#tab-sync-banner` (`role="status"`), visible `#btn-tab-local-action` (`Retry connection` / `Thử kết nối lại` in EN and VI), bounded click retry without console/server errors, and `#sim-select` `Select` gesture command path emitting `Latest command: RETRY_CONNECTION` when disconnected. Note: Vite dev server exercises the Side Panel fallback (`chrome.tabs` absent), not live MV3 background/content injection in Chrome.
+

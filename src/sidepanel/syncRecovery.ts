@@ -172,7 +172,7 @@ export async function resolveActiveTabStatusSync(
   }
 
   const recovered = await recover();
-  if (recovered?.status) {
+  if (recovered?.ok !== false && recovered?.status) {
     return {
       status: recovered.status,
       restrictionMessage: null,
@@ -203,10 +203,33 @@ export function recoverSidePanelEnableSync(
   return resolveActiveTabStatusSync(response, uiLang, recover);
 }
 
+export interface SidePanelRetryResolution {
+  status?: ExtensionMessage['status'];
+  restrictionMessage: string | null;
+  syncErrorMessage: string | null;
+}
+
+/** Classifies one explicit retry result without scheduling another attempt. */
+export function resolveSidePanelRetry(
+  result: SidePanelDirectRecoveryResult | null | undefined,
+  uiLang: UiLanguage
+): SidePanelRetryResolution {
+  if (result?.ok !== false && result?.status) {
+    return { status: result.status, restrictionMessage: null, syncErrorMessage: null };
+  }
+  if (result?.restricted && result.errorMessage) {
+    return { restrictionMessage: result.errorMessage, syncErrorMessage: null };
+  }
+  return {
+    restrictionMessage: null,
+    syncErrorMessage: directRecoveryFailureMessage(uiLang),
+  };
+}
+
 export function directRecoveryFailureMessage(uiLang: UiLanguage): string {
   return t(
     uiLang,
-    'Nudge could not reach this tab. Nudge remains enabled for supported tabs — reload the page and try again.',
-    'Nudge không thể kết nối với tab này. Nudge vẫn đang bật cho các tab được hỗ trợ — hãy tải lại trang rồi thử lại.'
+    'Nudge could not reach this tab. Nudge remains enabled for supported tabs — use Retry connection (or your Select gesture), or reload the page and try again.',
+    'Nudge không thể kết nối với tab này. Nudge vẫn đang bật cho các tab được hỗ trợ — hãy chọn Thử kết nối lại (hoặc dùng cử chỉ Chọn), hay tải lại trang rồi thử lại.'
   );
 }
