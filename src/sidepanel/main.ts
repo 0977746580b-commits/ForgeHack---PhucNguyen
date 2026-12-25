@@ -58,6 +58,12 @@ import { CalibrationSession } from './calibration';
 import { getOppositeNavSignal, getSecondaryGestureTiming } from '../shared/gestureTiming';
 import { arbitrateFrameWinner, evaluateGestureConflicts } from './gesturePolicy';
 import { getFaceSignalLabels, getHandSignalLabels, VisionEngine } from './visionEngine';
+import {
+  directRecoveryFailureMessage,
+  recoverSidePanelEnableSync,
+  resolveActiveTabStatusSync,
+  type SidePanelSyncResponse,
+} from './syncRecovery';
 
 declare const __NUDGE_DEV__: boolean | undefined;
 
@@ -285,6 +291,7 @@ let overlayActive = false;
 let overlayHiddenLocally = false;
 let overlaySleeping = false;
 let tabRestrictionMessage: string | null = null;
+let tabSyncFailureMessage: string | null = null;
 let cameraInitToken = 0;
 let cameraStarting = false;
 let wasTrackingDetected = false;
@@ -327,6 +334,7 @@ interface TabCommandResponse {
   planSource?: string;
   errorMessage?: string;
   restricted?: boolean;
+  temporaryFailure?: boolean;
   status?: ExtensionMessage['status'];
 }
 
@@ -362,7 +370,7 @@ async function sendToActiveTab(
 
     try {
       const res = (await chrome.tabs.sendMessage(tab.id, message)) as TabCommandResponse | undefined;
-      return res ?? { ok: true };
+      return res ?? null;
     } catch {
       if (injectIfMissing && chrome.scripting?.executeScript) {
         try {
@@ -373,12 +381,14 @@ async function sendToActiveTab(
           const res = (await chrome.tabs.sendMessage(tab.id, message)) as
             | TabCommandResponse
             | undefined;
-          return res ?? { ok: true };
+          return res ?? null;
         } catch (err) {
           const classified = classifyInjectionError(err, tab.url, uiLang);
+          const isPermanentRestriction = classified.reasonCode !== 'injection_failed';
           return {
             ok: false,
-            restricted: true,
+            restricted: isPermanentRestriction,
+            temporaryFailure: !isPermanentRestriction,
             errorMessage: classified.userMessage,
           };
         }
@@ -583,6 +593,9 @@ function syncActivityStrip(): void {
   } else if (readiness.pageState === 'active') {
     dotOverlay.className = 'status-dot is-on';
     txtOverlayState.textContent = tr(uiLang, 'Active', 'Đang bật');
+  } else if (tabSyncFailureMessage) {
+    dotOverlay.className = 'status-dot is-warn';
+    txtOverlayState.textContent = tr(uiLang, 'Try again', 'Thử lại');
   } else {
     dotOverlay.className = 'status-dot is-warn';
     txtOverlayState.textContent = tr(uiLang, 'Waiting for page', 'Chờ tải trang');
@@ -591,6 +604,10 @@ function syncActivityStrip(): void {
   if (tabRestrictionMessage) {
     tabSyncBanner.className = 'tab-sync-banner is-warning';
     tabSyncText.textContent = tabRestrictionMessage;
+    btnTabLocalAction.classList.add('hidden');
+  } else if (tabSyncFailureMessage) {
+    tabSyncBanner.className = 'tab-sync-banner is-warning';
+    tabSyncText.textContent = tabSyncFailureMessage;
     btnTabLocalAction.classList.add('hidden');
   } else if (globalCompanionEnabled && overlayHiddenLocally) {
     tabSyncBanner.className = 'tab-sync-banner is-warning';
@@ -900,6 +917,7 @@ function applyTabStatusSnapshot(status?: ExtensionMessage['status']): void {
 async function syncActiveTabStatus(): Promise<void> {
   globalCompanionEnabled = await loadCompanionEnabled();
   tabRestrictionMessage = null;
+  tabSyncFailureMessage = null;
 
   let activeTab: chrome.tabs.Tab | undefined;
   if (typeof chrome !== 'undefined' && chrome.tabs?.query) {
@@ -930,36 +948,28 @@ async function syncActiveTabStatus(): Promise<void> {
     }
   }
 
-  let status: ExtensionMessage['status'] | undefined;
+  let syncRes: SidePanelSyncResponse | undefined;
   if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.runtime?.sendMessage) {
     try {
-      const syncRes = (await chrome.runtime.sendMessage({
+      syncRes = (await chrome.runtime.sendMessage({
         type: 'SYNC_GLOBAL_COMPANION',
         tabId: activeTab?.id,
-      })) as
-        | {
-            ok?: boolean;
-            status?: ExtensionMessage['status'];
-            syncResult?: { errorMessage?: string; state?: string };
-          }
-        | undefined;
-      if (syncRes?.status) {
-        status = syncRes.status;
-      } else if (syncRes?.syncResult?.errorMessage) {
-        tabRestrictionMessage = syncRes.syncResult.errorMessage;
-      }
+      })) as SidePanelSyncResponse | undefined;
     } catch {
-      // Fall back to direct tab check below
+      syncRes = undefined;
     }
   }
 
-  if (!status && !tabRestrictionMessage) {
-    const res = await sendToActiveTab({ type: 'GET_PAGE_STATUS' }, globalCompanionEnabled);
-    if (res?.restricted && res.errorMessage) {
-      tabRestrictionMessage = res.errorMessage;
-    } else if (res?.status) {
-      status = res.status;
-    }
+  const resolved = await resolveActiveTabStatusSync(syncRes, uiLang, () =>
+    sendToActiveTab({ type: 'GET_PAGE_STATUS' }, globalCompanionEnabled)
+  );
+  let status = resolved.status;
+  tabRestrictionMessage = resolved.restrictionMessage;
+  // Report a temporary sync failure only when Nudge is expected active on this tab;
+  // when globally disabled, disabled_idle returns no error and keeps pageState = 'off'.
+  tabSyncFailureMessage = globalCompanionEnabled ? resolved.syncErrorMessage : null;
+  if (!status && tabSyncFailureMessage && !tabRestrictionMessage) {
+    intentStatus.textContent = tabSyncFailureMessage;
   }
 
   applyTabStatusSnapshot(status);
@@ -1196,6 +1206,10 @@ async function toggleVoiceListening(
     return;
   }
   if (!overlayActive && !overlaySleeping) {
+    if (tabSyncFailureMessage) {
+      voiceStatusEl.textContent = tabSyncFailureMessage;
+      return;
+    }
     const scope = globalCompanionEnabled && overlayHiddenLocally ? 'local' : 'global';
     if (scope === 'global') {
       await saveCompanionEnabled(true);
@@ -1205,6 +1219,7 @@ async function toggleVoiceListening(
     if (res?.ok) {
       overlayActive = true;
       overlayHiddenLocally = false;
+      tabSyncFailureMessage = null;
       if (scope === 'global' && typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
         chrome.runtime
           .sendMessage({ type: 'SYNC_GLOBAL_COMPANION', enabled: true })
@@ -1213,13 +1228,15 @@ async function toggleVoiceListening(
       updateOverlayToggleButton();
       await syncActiveTabStatus();
     } else {
+      if (res?.restricted && res.errorMessage) {
+        tabRestrictionMessage = res.errorMessage;
+      } else if (res?.temporaryFailure) {
+        tabSyncFailureMessage = res.errorMessage || directRecoveryFailureMessage(uiLang);
+      }
+      updateOverlayToggleButton();
       voiceStatusEl.textContent =
         res?.errorMessage ||
-        tr(
-          uiLang,
-          'Open a supported webpage or Demo Sandbox before enabling the Mic.',
-          'Hãy mở một trang web hoặc Demo Sandbox trước khi bật Micro.'
-        );
+        directRecoveryFailureMessage(uiLang);
       return;
     }
   }
@@ -1268,6 +1285,7 @@ async function applyIntentFromSidepanel(goalText: string): Promise<void> {
     globalCompanionEnabled = true;
     overlayHiddenLocally = false;
     tabRestrictionMessage = null;
+    tabSyncFailureMessage = null;
     await saveCompanionEnabled(true);
     applyTabStatusSnapshot(res.status);
     updateOverlayToggleButton();
@@ -1289,6 +1307,8 @@ async function performFullShutdown(): Promise<void> {
   overlayActive = false;
   overlayHiddenLocally = false;
   overlaySleeping = false;
+  tabRestrictionMessage = null;
+  tabSyncFailureMessage = null;
   await saveCompanionEnabled(false);
 
   let handledByBackground = false;
@@ -2463,6 +2483,7 @@ async function init(): Promise<void> {
           senderTabId === activeTabTarget.tabId
         ) {
           tabRestrictionMessage = null;
+          tabSyncFailureMessage = null;
           applyTabStatusSnapshot(msg.status);
           updateOverlayToggleButton();
           updateVoiceUi();
@@ -2520,6 +2541,7 @@ async function init(): Promise<void> {
   tabEvents?.onActivated?.addListener(() => {
     overlayHiddenLocally = false;
     tabRestrictionMessage = null;
+    tabSyncFailureMessage = null;
     stopVoiceSafe(
       tr(
         uiLang,
@@ -2533,6 +2555,7 @@ async function init(): Promise<void> {
     if (changeInfo.url) {
       overlayHiddenLocally = false;
       tabRestrictionMessage = null;
+      tabSyncFailureMessage = null;
       stopVoiceSafe(
         tr(
           uiLang,
@@ -2692,53 +2715,33 @@ async function init(): Promise<void> {
     globalCompanionEnabled = true;
     overlayHiddenLocally = false;
     tabRestrictionMessage = null;
+    tabSyncFailureMessage = null;
     await saveCompanionEnabled(true);
 
-    let synced = false;
+    let syncRes: SidePanelSyncResponse | undefined;
     if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.runtime?.sendMessage) {
       try {
-        const syncRes = (await chrome.runtime.sendMessage({
+        syncRes = (await chrome.runtime.sendMessage({
           type: 'SYNC_GLOBAL_COMPANION',
           enabled: true,
           tabId: activeTabTarget.tabId ?? undefined,
-        })) as
-          | {
-              ok?: boolean;
-              status?: ExtensionMessage['status'];
-              syncResult?: { errorMessage?: string };
-            }
-          | undefined;
-        if (syncRes?.status) {
-          applyTabStatusSnapshot(syncRes.status);
-          synced = true;
-        } else if (syncRes?.syncResult?.errorMessage) {
-          tabRestrictionMessage = syncRes.syncResult.errorMessage;
-          applyTabStatusSnapshot(undefined);
-          synced = true;
-        }
+        })) as SidePanelSyncResponse | undefined;
       } catch {
-        // Fallback to active tab direct command
+        syncRes = undefined;
       }
     }
 
-    if (!synced) {
-      const res = await sendToActiveTab({ type: 'TOGGLE_COMPANION', enabled: true, scope: 'global' }, true);
-      if (res?.status) {
-        applyTabStatusSnapshot(res.status);
-      } else if (res?.restricted && res.errorMessage) {
-        tabRestrictionMessage = res.errorMessage;
-        applyTabStatusSnapshot(undefined);
-      } else {
-        overlayActive = false;
-        overlaySleeping = false;
-        intentStatus.textContent =
-          res?.errorMessage ||
-          tr(
-            uiLang,
-            'Enabled Nudge browser-wide. Open a webpage or Demo Sandbox to start.',
-            'Đã bật Nudge toàn trình duyệt. Hãy mở một trang web hoặc Demo Sandbox để sử dụng.'
-          );
-      }
+    const resolved = await recoverSidePanelEnableSync(syncRes, uiLang, () =>
+      sendToActiveTab({ type: 'TOGGLE_COMPANION', enabled: true, scope: 'global' }, true)
+    );
+    tabRestrictionMessage = resolved.restrictionMessage;
+    tabSyncFailureMessage = resolved.syncErrorMessage;
+    applyTabStatusSnapshot(resolved.status);
+
+    if (!resolved.status && resolved.syncErrorMessage && !resolved.restrictionMessage) {
+      overlayActive = false;
+      overlaySleeping = false;
+      intentStatus.textContent = resolved.syncErrorMessage || directRecoveryFailureMessage(uiLang);
     }
 
     if (overlayActive) {
@@ -2789,11 +2792,17 @@ async function init(): Promise<void> {
       showLocally
     );
     if (res?.status) {
+      tabSyncFailureMessage = null;
       applyTabStatusSnapshot(res.status);
     } else if (res?.restricted && res.errorMessage) {
+      tabSyncFailureMessage = null;
       tabRestrictionMessage = res.errorMessage;
       applyTabStatusSnapshot(undefined);
+    } else if (res?.temporaryFailure) {
+      tabSyncFailureMessage = res.errorMessage || directRecoveryFailureMessage(uiLang);
+      applyTabStatusSnapshot(undefined);
     } else if (res?.ok) {
+      tabSyncFailureMessage = null;
       overlayActive = showLocally;
       overlayHiddenLocally = !showLocally;
     }

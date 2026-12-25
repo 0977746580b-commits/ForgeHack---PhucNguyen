@@ -28,6 +28,14 @@ import { handleBackgroundMessage } from '../src/background/serviceWorker';
 import { classifyInjectionError, evaluateTabEligibility } from '../src/shared/tabEligibility';
 import { DEFAULT_UI_LANGUAGE, SIDEPANEL_STRINGS } from '../src/shared/i18n';
 import { DEFAULT_VOICE_SETTINGS, loadUiLanguage, saveUiLanguage } from '../src/shared/storage';
+import {
+  classifySidePanelSyncResponse,
+  directRecoveryFailureMessage,
+  recoverSidePanelEnableSync,
+  resolveActiveTabStatusSync,
+  type SidePanelDirectRecoveryResult,
+  type SidePanelSyncResponse,
+} from '../src/sidepanel/syncRecovery';
 import type { ActionGroup, AdaptiveActionItem, ExtensionMessage } from '../src/shared/types';
 import type { WorkspaceEntry } from '../src/content/restructurer';
 import type { GoalPreset } from '../src/shared/intentTypes';
@@ -808,6 +816,226 @@ test('Cross-tab sync fails when a live content script does not acknowledge the r
   assert.match(injectedResult.errorMessage ?? '', /did not acknowledge/);
 });
 
+test('Side Panel sync_failed recovery: runs 1 bounded direct injection/sync without misclassifying eligible tabs as restricted', async () => {
+  // 1. Transient sync_failed on an eligible page (background pinged old script, sync threw)
+  //    must recover via 1 direct Side Panel injection + command, preserving globalEnabled.
+  let persistedGlobalEnabled = true;
+  let injected = false;
+  let directRecoveryCalls = 0;
+
+  const coordinator = new TabCompanionSyncCoordinator({
+    getGlobalEnabled: async () => persistedGlobalEnabled,
+    getExtensionOrigin: () => 'chrome-extension://nudge-ext-id',
+    tabs: {
+      get: async () => ({ id: 51, url: 'https://eligible.example.com/', status: 'complete' }),
+      sendMessage: async (_tabId, message) => {
+        if (message.type === 'PING') return { ok: true };
+        throw new Error('Transient disconnect during background sync');
+      },
+    },
+  });
+
+  const syncRes = (await handleBackgroundMessage(
+    { type: 'SYNC_GLOBAL_COMPANION', tabId: 51 },
+    { id: 'nudge-ext-id', url: 'chrome-extension://nudge-ext-id/sidepanel.html' },
+    {
+      runtimeId: 'nudge-ext-id',
+      extensionBaseUrl: 'chrome-extension://nudge-ext-id/',
+      confirmationStore: new BrowserConfirmationStore(),
+      syncCoordinator: coordinator,
+      setGlobalCompanionEnabled: async (val) => {
+        persistedGlobalEnabled = val;
+      },
+    }
+  )) as SidePanelSyncResponse;
+
+  assert.equal(syncRes.ok, false);
+  assert.equal(syncRes.syncResult?.state, 'sync_failed');
+  assert.equal(classifySidePanelSyncResponse(syncRes, 'en').disposition, 'recover');
+  assert.equal(classifySidePanelSyncResponse(syncRes, 'vi').disposition, 'recover');
+
+  const recoveredStatus: ExtensionMessage['status'] = {
+    enabled: true,
+    globalEnabled: true,
+    hiddenLocally: false,
+    sleeping: false,
+    compact: true,
+    viewMode: 'home',
+    url: 'https://eligible.example.com/',
+    activeGoal: null,
+  };
+
+  const resolvedRecovered = await resolveActiveTabStatusSync(syncRes, 'en', async () => {
+    directRecoveryCalls += 1;
+    injected = true;
+    return { ok: true, status: recoveredStatus };
+  });
+
+  assert.equal(directRecoveryCalls, 1);
+  assert.equal(injected, true);
+  assert.equal(resolvedRecovered.recoveryAttempted, true);
+  assert.equal(resolvedRecovered.restrictionMessage, null);
+  assert.equal(resolvedRecovered.syncErrorMessage, null);
+  assert.equal(resolvedRecovered.status?.enabled, true);
+  assert.equal(persistedGlobalEnabled, true);
+
+  // 2. If the single direct recovery attempt also fails during Enable, fail truthfully in
+  //    EN and VI, keep globalEnabled intact, never mark the page Restricted, and do not retry.
+  let enableRecoveryCalls = 0;
+  const enableSyncRes = (await handleBackgroundMessage(
+    { type: 'SYNC_GLOBAL_COMPANION', enabled: true, tabId: 51 },
+    { id: 'nudge-ext-id', url: 'chrome-extension://nudge-ext-id/sidepanel.html' },
+    {
+      runtimeId: 'nudge-ext-id',
+      extensionBaseUrl: 'chrome-extension://nudge-ext-id/',
+      confirmationStore: new BrowserConfirmationStore(),
+      syncCoordinator: coordinator,
+      setGlobalCompanionEnabled: async (val) => {
+        persistedGlobalEnabled = val;
+      },
+    }
+  )) as SidePanelSyncResponse;
+
+  const failedRecoveryEn = await recoverSidePanelEnableSync(enableSyncRes, 'en', async () => {
+    enableRecoveryCalls += 1;
+    return {
+      ok: false,
+      restricted: false,
+      temporaryFailure: true,
+      errorMessage: 'Could not connect to the page content. Reload the page and try again.',
+    } satisfies SidePanelDirectRecoveryResult;
+  });
+
+  assert.equal(enableRecoveryCalls, 1);
+  assert.equal(failedRecoveryEn.recoveryAttempted, true);
+  assert.equal(failedRecoveryEn.status, undefined);
+  assert.equal(failedRecoveryEn.restrictionMessage, null);
+  assert.equal(failedRecoveryEn.syncErrorMessage, directRecoveryFailureMessage('en'));
+  assert.match(failedRecoveryEn.syncErrorMessage ?? '', /remains enabled/i);
+  assert.match(failedRecoveryEn.syncErrorMessage ?? '', /try again/i);
+  assert.equal(persistedGlobalEnabled, true);
+
+  const failedRecoveryVi = await recoverSidePanelEnableSync(enableSyncRes, 'vi', async () => null);
+  assert.equal(failedRecoveryVi.restrictionMessage, null);
+  assert.equal(failedRecoveryVi.syncErrorMessage, directRecoveryFailureMessage('vi'));
+  assert.match(failedRecoveryVi.syncErrorMessage ?? '', /vẫn đang bật/i);
+  assert.match(failedRecoveryVi.syncErrorMessage ?? '', /thử lại/i);
+
+  // 3. Truly restricted pages still classify as restricted in EN & VI and skip recovery.
+  const restrictedCases: Array<{ tabId: number; url: string; viMatch: RegExp; enMatch: RegExp }> = [
+    {
+      tabId: 52,
+      url: 'chrome://extensions/',
+      enMatch: /Browser internal pages/,
+      viMatch: /Trang nội bộ của trình duyệt/,
+    },
+    {
+      tabId: 53,
+      url: 'https://chromewebstore.google.com/detail/example',
+      enMatch: /Chrome Web Store blocks/,
+      viMatch: /Chrome Web Store chặn/,
+    },
+    {
+      tabId: 54,
+      url: '',
+      enMatch: /Waiting for page to load/,
+      viMatch: /Đang chờ trang tải/,
+    },
+  ];
+
+  for (const rc of restrictedCases) {
+    const restrictedCoord = new TabCompanionSyncCoordinator({
+      getGlobalEnabled: async () => true,
+      getExtensionOrigin: () => 'chrome-extension://nudge-ext-id',
+      tabs: {
+        get: async () => ({ id: rc.tabId, url: rc.url, status: 'complete' }),
+      },
+    });
+    const rRes = (await handleBackgroundMessage(
+      { type: 'SYNC_GLOBAL_COMPANION', tabId: rc.tabId },
+      { id: 'nudge-ext-id', url: 'chrome-extension://nudge-ext-id/sidepanel.html' },
+      {
+        runtimeId: 'nudge-ext-id',
+        extensionBaseUrl: 'chrome-extension://nudge-ext-id/',
+        confirmationStore: new BrowserConfirmationStore(),
+        syncCoordinator: restrictedCoord,
+      }
+    )) as SidePanelSyncResponse;
+
+    let restrictedRecoverCalls = 0;
+    const enRestricted = await resolveActiveTabStatusSync(rRes, 'en', async () => {
+      restrictedRecoverCalls += 1;
+      return null;
+    });
+    const viRestricted = await resolveActiveTabStatusSync(rRes, 'vi', async () => {
+      restrictedRecoverCalls += 1;
+      return null;
+    });
+
+    assert.equal(restrictedRecoverCalls, 0);
+    assert.equal(enRestricted.recoveryAttempted, false);
+    assert.equal(enRestricted.syncErrorMessage, null);
+    assert.match(enRestricted.restrictionMessage ?? '', rc.enMatch);
+    assert.match(viRestricted.restrictionMessage ?? '', rc.viMatch);
+  }
+
+  // file:// access denied must also classify as restricted without recovery and localize to EN & VI
+  const fileDeniedCoord = new TabCompanionSyncCoordinator({
+    getGlobalEnabled: async () => true,
+    getExtensionOrigin: () => 'chrome-extension://nudge-ext-id',
+    tabs: {
+      get: async () => ({ id: 55, url: 'file:///C:/demo/page.html', status: 'complete' }),
+    },
+    scripting: {
+      executeScript: async () => {
+        throw new Error('Cannot access contents of url "file:///C:/demo/page.html". Extension manifest must request permission');
+      },
+    },
+  });
+  const fileRes = (await handleBackgroundMessage(
+    { type: 'SYNC_GLOBAL_COMPANION', tabId: 55 },
+    { id: 'nudge-ext-id', url: 'chrome-extension://nudge-ext-id/sidepanel.html' },
+    {
+      runtimeId: 'nudge-ext-id',
+      extensionBaseUrl: 'chrome-extension://nudge-ext-id/',
+      confirmationStore: new BrowserConfirmationStore(),
+      syncCoordinator: fileDeniedCoord,
+    }
+  )) as SidePanelSyncResponse;
+
+  let fileRecoverCalls = 0;
+  const fileEn = await resolveActiveTabStatusSync(fileRes, 'en', async () => {
+    fileRecoverCalls += 1;
+    return null;
+  });
+  const fileVi = await resolveActiveTabStatusSync(fileRes, 'vi', async () => {
+    fileRecoverCalls += 1;
+    return null;
+  });
+  assert.equal(fileRecoverCalls, 0);
+  assert.equal(fileEn.syncErrorMessage, null);
+  assert.match(fileEn.restrictionMessage ?? '', /Allow access to file URLs/);
+  assert.match(fileVi.restrictionMessage ?? '', /Cho phép truy cập URL tệp/);
+
+  // 4. Globally disabled idle tabs stay off without triggering recovery or error banners
+  let idleRecoverCalls = 0;
+  const idleResolved = await resolveActiveTabStatusSync(
+    {
+      ok: true,
+      syncResult: { state: 'disabled_idle', eligibility: { reasonCode: 'ok', userMessage: 'Web page supported.' } },
+    },
+    'en',
+    async () => {
+      idleRecoverCalls += 1;
+      return null;
+    }
+  );
+  assert.equal(idleRecoverCalls, 0);
+  assert.equal(idleResolved.recoveryAttempted, false);
+  assert.equal(idleResolved.restrictionMessage, null);
+  assert.equal(idleResolved.syncErrorMessage, null);
+});
+
 test('Task 1 & 2 Source Contracts: metrics removed, singleton & PING guarded, and mic never auto-activates on sync', () => {
   const overlayUiSrc = readFileSync(resolve('src/content/overlayUI.ts'), 'utf8');
   assert.equal(overlayUiSrc.includes('nudge-metrics'), false);
@@ -840,6 +1068,30 @@ test('Task 1 & 2 Source Contracts: metrics removed, singleton & PING guarded, an
   const syncBlock = sidepanelSrc.slice(syncIdx, syncEndIdx);
   assert.equal(syncBlock.includes('toggleVoiceListening'), false);
   assert.equal(syncBlock.includes('voiceController.start'), false);
+  assert.equal(syncBlock.includes('startCamera'), false);
+  assert.equal(syncBlock.includes('resolveActiveTabStatusSync'), true);
+
+  const toggleIdx = sidepanelSrc.indexOf('btnToggleOverlay.onclick = async () =>');
+  const toggleEndIdx = sidepanelSrc.indexOf('btnPauseWake.onclick = async () =>', toggleIdx);
+  assert.ok(toggleIdx > 0 && toggleEndIdx > toggleIdx);
+  const toggleBlock = sidepanelSrc.slice(toggleIdx, toggleEndIdx);
+  assert.equal(toggleBlock.includes('recoverSidePanelEnableSync'), true);
+  assert.equal(toggleBlock.includes('toggleVoiceListening'), false);
+  assert.equal(toggleBlock.includes('voiceController.start'), false);
+  assert.equal(toggleBlock.includes('startCamera'), false);
+
+  const voiceIdx = sidepanelSrc.indexOf('async function toggleVoiceListening(');
+  const voiceEndIdx = sidepanelSrc.indexOf('async function setVoiceModeExplicit(', voiceIdx);
+  assert.ok(voiceIdx > 0 && voiceEndIdx > voiceIdx);
+  const voiceBlock = sidepanelSrc.slice(voiceIdx, voiceEndIdx);
+  assert.equal(voiceBlock.includes('if (tabSyncFailureMessage)'), true);
+
+  const syncRecoverySrc = readFileSync(resolve('src/sidepanel/syncRecovery.ts'), 'utf8');
+  assert.equal(syncRecoverySrc.includes('getUserMedia'), false);
+  assert.equal(syncRecoverySrc.includes('startCamera'), false);
+  assert.equal(syncRecoverySrc.includes('voiceController'), false);
+  assert.equal(syncRecoverySrc.includes('confirmationToken'), false);
+  assert.equal(syncRecoverySrc.includes('EXECUTE_BROWSER_INTENT'), false);
 });
 
 test('English-First Localization: defaults to English + en-US and preserves Vietnamese secondary option', async () => {

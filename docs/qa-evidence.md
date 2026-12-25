@@ -2,64 +2,70 @@
 
 **Date:** 2026-12-25  
 **Branch:** `fix/final-accessibility-qa`  
-**Commit:** `48910bf Fix truthful cross-tab sync status`
+**Original QA commits:** `48910bf` (`Fix truthful cross-tab sync status`), `9166f5a` (`Record final QA evidence`)
 
-## Verified finding: false success after failed companion sync
+## Original challenge evidence
 
-### Impact
+- Pull request: [#1 — Final accessibility and reliability improvements](https://github.com/0977746580b-commits/ForgeHack---PhucNguyen/pull/1)
+- Head branch: `fix/final-accessibility-qa`
+- Base branch: `main`
+- Original commit `48910bf135af9448f66bf793f4a8c676dd3e0526` fixed false success after a failed content-script acknowledgement.
+- Evidence commit `9166f5a333b58898b23be2a1243e2c55d1c4985f` recorded that finding and the initial offline QA results.
 
-The background cross-tab coordinator could report a successful global companion sync even though the content script never acknowledged the requested state. During a transient content-script disconnect or message-channel failure, the caller could therefore treat an unsynchronized tab as synchronized.
+The original Prelint formal review approved those commits but recommended **Ship with changes**. Its review identified this follow-up regression: the new truthful `sync_failed` result was treated by the Side Panel as a restricted-page result, so the previous direct-tab retry/injection path was skipped. Prelint also called out the technical English-only message, the need to distinguish a temporary tab failure from an unsupported page, the need to explain that global enablement remains on, and the need to keep retries bounded. The visible review contained no file-specific paths or explicit severity labels.
 
-### Affected files
+## Verified follow-up finding: transient sync failure suppressed recovery
 
-- [`src/background/tabSync.ts`](../src/background/tabSync.ts)
-- [`tests/overlay-sync.unit.test.ts`](../tests/overlay-sync.unit.test.ts)
+### Root cause
 
-### Reproduction
+`TabCompanionSyncCoordinator` correctly changed failed acknowledgement results to `ok: false`, `state: 'sync_failed'`, and an error message. The existing Side Panel branches in `syncActiveTabStatus()` and the enable button treated any `syncResult.errorMessage` as `tabRestrictionMessage` and marked the result handled. That made an eligible webpage appear `Restricted` and prevented the existing `sendToActiveTab(..., true)` direct recovery/injection path from running.
 
-1. Use an eligible tab whose `PING` message returns `{ ok: true }`.
-2. Make the subsequent `SYNC_GLOBAL_COMPANION` message throw, or return no response.
-3. Call `syncTab(tabId, { overrideGlobalEnabled: true })`.
-4. Before the fix, the coordinator returned `ok: true` with `state: 'synced'`.
-5. For the injection path, make injection succeed and then make the sync acknowledgement fail. Before the fix, the coordinator returned `ok: true` with `state: 'injected_and_synced'`.
+A second contributing issue in `sendToActiveTab()` treated an undefined message response as `{ ok: true }` and marked every injection failure as restricted, including transient `injection_failed` errors.
 
-### Fix
+### Before behavior
 
-The coordinator now requires an explicit `{ ok: true }` sync acknowledgement. Missing, undefined, or failed acknowledgements return:
+1. A supported tab's content script acknowledged `PING` but failed or disconnected during `SYNC_GLOBAL_COMPANION`.
+2. Background returned a truthful `sync_failed` result.
+3. Side Panel copied the technical English error into the permanent restriction slot.
+4. Side Panel skipped direct recovery and showed the eligible page as restricted.
+5. Voice activation could proceed to another enable attempt without a dedicated temporary-sync guard.
 
-- `ok: false`
-- `state: 'sync_failed'`
-- an actionable error message
+### After behavior
 
-The existing `injected` flag remains truthful, so callers can distinguish a failed post-injection sync from an injection failure.
+1. `sync_failed` is classified as a temporary recoverable connection failure, not a restriction.
+2. Side Panel makes at most one direct recovery attempt for the current operation, allowing the existing content-script injection path to run.
+3. A successful direct recovery applies the returned page status and clears the temporary error.
+4. If recovery fails, the UI reports a localized English or Vietnamese temporary failure that says the global preference remains enabled and asks the user to reload and try again.
+5. `disabled_idle` produces no restriction or sync error and never injects an idle tab.
+6. Browser-internal pages, Chrome Web Store pages, pending/unreadable URLs, unsupported schemes, and file-access denial remain permanent restrictions and do not trigger direct recovery.
+7. `sendToActiveTab()` now treats missing acknowledgements as failures and distinguishes permanent restrictions from transient injection failures.
+8. Voice activation stops on a temporary sync failure rather than chaining another recovery attempt before microphone startup.
 
-### Regression coverage
+The recovery path only sends page-status or overlay-enable messages. It does not call camera or microphone APIs, change consent state, consume confirmation tokens, or bypass consequential-action confirmation gates. The persisted global preference is not cleared when one tab cannot acknowledge synchronization.
 
-The test `Cross-tab sync fails when a live content script does not acknowledge the request` covers both:
+## Regression coverage
 
-- an already-running content script whose sync message throws;
-- a newly injected content script whose sync message returns no acknowledgement.
+`tests/overlay-sync.unit.test.ts` now exercises the shared Side Panel recovery helpers against the real `TabCompanionSyncCoordinator` and `handleBackgroundMessage` paths. It covers:
 
-### Prelint alignment
-
-Prelint project `ForgeHack` records the settled requirements that global enablement propagates across eligible tabs and that local hide remains per-tab. The implementation defect violated the reliability part of that contract by reporting propagation success without an acknowledgement. The final fix restores truthful status reporting without changing the product behavior or adding a new feature.
-
-### External review links
-
-- Branch: `https://github.com/0977746580b-commits/ForgeHack---PhucNguyen/tree/fix/final-accessibility-qa`
-- PR creation URL: `https://github.com/0977746580b-commits/ForgeHack---PhucNguyen/pull/new/fix/final-accessibility-qa`
-- Pull request: not yet created in this environment; the local `gh` CLI is unavailable and the connected GitHub service was not available to create it.
-- Prelint review comment: not yet created; this document preserves the verified source finding, reproduction, and regression evidence for review.
-
-## Audit disposition
-
-No additional reproducible defects were established in the audited voice lifecycle, gesture calibration, form safety, scroll targeting, overlay focus model, or LLM fallback paths. Existing regression coverage was retained and the feature-frozen UI was not redesigned.
+- `sync_failed` after a live content script disconnect;
+- one bounded direct recovery attempt with a successful status response;
+- one bounded failed recovery attempt with truthful `overlayActive`/status behavior;
+- preserved global enabled preference;
+- distinct temporary sync error versus `restrictionMessage === null`;
+- browser-internal, Chrome Web Store, pending URL, and `file://` access-denied restrictions;
+- no recovery for `disabled_idle`;
+- English and Vietnamese messages;
+- no microphone/camera activation or confirmation-gate bypass in the recovery path.
 
 ## Verification evidence
 
-- `npm test`: **114 passed, 0 failed**
+- `npm test`: **115 passed, 0 failed**
 - `npm run typecheck`: **passed**
 - `npm run build`: **passed**
 - `npm run eval:safety`: **28/28 (100%)**
 - Live Groq calls: **none**
-- Frozen benchmark and safety report artifacts: restored unchanged after verification
+- Frozen benchmark datasets and archive artifacts: **untouched**; the current safety report files record the latest 28/28 run and differ from the prior reports only in their generated timestamp
+
+## Follow-up review status
+
+The follow-up fix is prepared locally on `fix/final-accessibility-qa`. It has not been merged. GitHub API access was rate-limited during this QA pass, and the connected PR binder could not bind PR #1 even though the public PR page confirmed it is open. A follow-up Prelint review request will be attempted after the fix is committed and pushed; no follow-up review result is claimed here until the service returns it.

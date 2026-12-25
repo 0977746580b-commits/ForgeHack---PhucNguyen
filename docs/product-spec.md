@@ -26,7 +26,7 @@ Global enablement is separate from local visibility:
 - A user may hide the companion locally on the current URL without disabling Nudge globally.
 - A later page reload may create a fresh page state and restore the globally enabled companion.
 - Browser-internal, extension, unsupported, unreadable, and otherwise restricted pages are not injected.
-- Sync results must represent whether the content script actually acknowledged the requested global state.
+- Sync results must represent whether the content script actually acknowledged the requested global state. A transient `sync_failed` response preserves the user's global enabled preference, permits a single bounded direct-tab recovery/injection attempt by the Side Panel, and reports a localized temporary failure distinct from a permanent page restriction when that recovery attempt cannot reconnect.
 
 ## Intent-driven navigation and web search
 
