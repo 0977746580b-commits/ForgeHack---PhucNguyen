@@ -68,4 +68,6 @@ The recovery path only sends page-status or overlay-enable messages. It does not
 
 ## Follow-up review status
 
-The follow-up fix is prepared locally on `fix/final-accessibility-qa`. It has not been merged. GitHub API access was rate-limited during this QA pass, and the connected PR binder could not bind PR #1 even though the public PR page confirmed it is open. A follow-up Prelint review request will be attempted after the fix is committed and pushed; no follow-up review result is claimed here until the service returns it.
+The follow-up fix is committed as `bf83f67a565363943db2b3975b5db01010dcbea3` and pushed to `fix/final-accessibility-qa`. It has not been merged. PR #1 remains open at [0977746580b-commits/ForgeHack---PhucNguyen#1](https://github.com/0977746580b-commits/ForgeHack---PhucNguyen/pull/1).
+
+The follow-up Prelint review approved `bf83f67`. The visible timeline contains no new substantive Prelint comment, inline finding, or severity classification after that approval. The PR binder was unavailable in this session, and unauthenticated GitHub API calls were rate-limited, so CI/merge status is not claimed beyond the open PR page.
