@@ -37,6 +37,7 @@ import {
   type SidePanelDirectRecoveryResult,
   type SidePanelSyncResponse,
 } from '../src/sidepanel/syncRecovery';
+import { getMotionTransition, getScrollBehavior, prefersReducedMotion } from '../src/shared/reducedMotion';
 import type { ActionGroup, AdaptiveActionItem, ExtensionMessage } from '../src/shared/types';
 import type { WorkspaceEntry } from '../src/content/restructurer';
 import type { GoalPreset } from '../src/shared/intentTypes';
@@ -1316,4 +1317,174 @@ test('Production Resilience UI: OverlayUI and Side Panel expose accessible AI fa
   assert.equal(contentSrc.includes('isAbortError(err)'), true);
   assert.equal(contentSrc.includes('nonTextInputTypes'), true);
 });
+
+test('Reduced Motion Accessibility: honors prefers-reduced-motion while preserving gesture feedback and focus navigation', () => {
+  const prevWin = (globalThis as { window?: unknown }).window;
+  const prevDoc = (globalThis as { document?: unknown }).document;
+  const { FakeElement, body, fakeDoc } = makeFakeDomEnvironment();
+  let scrollCalls: Array<ScrollIntoViewOptions | boolean | undefined> = [];
+
+  class ScrollableFakeElement extends FakeElement {
+    getBoundingClientRect() {
+      return { top: -120, bottom: -40, left: 20, right: 160, width: 140, height: 80 };
+    }
+    scrollIntoView(opts?: ScrollIntoViewOptions | boolean) {
+      scrollCalls.push(opts);
+    }
+    querySelector(selector: string): FakeElement | null {
+      if (selector.startsWith('#')) {
+        return this.getElementById(selector.slice(1));
+      }
+      if (selector.startsWith('.')) {
+        return this.querySelectorAllByClass(selector.slice(1))[0] ?? null;
+      }
+      return null;
+    }
+    after(...nodes: Array<FakeElement | string>): void {
+      if (!this.parentElement) return;
+      const parent = this.parentElement;
+      const idx = parent.children.indexOf(this);
+      if (idx < 0) return;
+      const inserted: FakeElement[] = [];
+      for (const n of nodes) {
+        if (typeof n !== 'string') {
+          n.remove();
+          n.parentElement = parent;
+          inserted.push(n);
+        }
+      }
+      parent.children.splice(idx + 1, 0, ...inserted);
+    }
+  }
+
+  fakeDoc.createElement = (tag: string) => new ScrollableFakeElement(tag);
+
+  let reducedMatch = false;
+  (globalThis as { document?: unknown }).document = fakeDoc;
+  (globalThis as { window?: unknown }).window = {
+    innerHeight: 800,
+    matchMedia: (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)' ? reducedMatch : false,
+    }),
+  };
+
+  try {
+    // 1. Default motion preference preserves smooth scrolling & default ring transitions
+    reducedMatch = false;
+    assert.equal(prefersReducedMotion(), false);
+    assert.equal(getScrollBehavior(), 'smooth');
+    assert.equal(getMotionTransition('all 120ms ease'), 'all 120ms ease');
+
+    const targetDefault = new ScrollableFakeElement('BUTTON');
+    body.appendChild(targetDefault as unknown as InstanceType<typeof FakeElement>);
+
+    const ui = new OverlayUI(
+      () => {},
+      () => {},
+      () => {}
+    );
+    ui.highlightTarget(targetDefault as unknown as HTMLElement);
+    const ring = fakeDoc.querySelectorAll(`#${HIGHLIGHT_RING_ID}`)[0] as unknown as InstanceType<typeof FakeElement>;
+    assert.equal(ring.style.transition, 'all 120ms ease');
+    assert.deepEqual(scrollCalls.at(-1), { behavior: 'smooth', block: 'center' });
+
+    // 2. Reduced motion switches scrollIntoView to 'auto' and disables ring transition
+    reducedMatch = true;
+    assert.equal(prefersReducedMotion(), true);
+    assert.equal(getScrollBehavior(), 'auto');
+    assert.equal(getMotionTransition('all 120ms ease'), 'none');
+
+    ui.highlightTarget(targetDefault as unknown as HTMLElement);
+    assert.equal(ring.style.transition, 'none');
+    assert.equal(ring.style.display, 'block');
+    assert.deepEqual(scrollCalls.at(-1), { behavior: 'auto', block: 'center' });
+
+    // 3. Gesture hold meter, single-switch scan progress bar, and focused card markers stay intact
+    const choices = buildHomeChoices({
+      priorityItems: [makeActionItem(1, { label: 'Search' })],
+      groups: [{ id: 'g1', title: 'Links', icon: '🔗', items: [makeActionItem(2)] }],
+      hasActiveIntent: false,
+    });
+
+    ui.render({
+      enabled: true,
+      compact: false,
+      sleeping: false,
+      viewMode: 'home',
+      viewHeading: 'Page actions',
+      viewSubtitle: 'Pick 1 of 5 choices',
+      pageIntent: 'Browse',
+      controlMode: 'single_switch',
+      scanProgress: 0.64,
+      focusIndex: 2,
+      activeChoices: choices,
+      keyboard: new ClusterKeyboardState(),
+      keyboardOptions: [],
+      riskPending: null,
+      autoFillPending: null,
+      activeIntentPlan: null,
+      activeRoutingDecision: null,
+      optionPickerPending: null,
+      formReviewPending: null,
+      gestureFeedback: {
+        phase: 'holding_long',
+        controlMode: 'single_switch',
+        progress: 0.75,
+        signalRatio: 0.9,
+        label: 'Hold blink',
+        actionLabel: 'Back',
+        detail: 'Keep holding for Back',
+        timestamp: 1000,
+      },
+      metrics: {
+        totalActionsOnPage: 10,
+        visibleChoices: 5,
+        reductionPct: 50,
+        motionsUsed: 0,
+        actionsCompleted: 0,
+        estimatedStepSavingsPct: 0,
+      },
+      toastMessage: '',
+    });
+
+    const host = fakeDoc.querySelectorAll(`#${HOST_ID}`)[0] as unknown as InstanceType<typeof FakeElement>;
+    const shadow = host.shadowRoot!;
+    const styleEl = shadow.children.find((c) => c.tagName === 'STYLE');
+    assert.ok(styleEl);
+    assert.match(styleEl.textContent, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+    assert.match(styleEl.textContent, /\.nudge-scan-fill[\s\S]*\.nudge-card[\s\S]*\.nudge-gesture-meter-fill/);
+
+    const scanFill = shadow.querySelectorAllByClass('nudge-scan-fill')[0];
+    assert.equal(scanFill.style.width, '64%');
+
+    const meterFill = shadow.querySelectorAllByClass('nudge-gesture-meter-fill')[0];
+    assert.equal(meterFill.style.width, '75%');
+    const meterPct = shadow.querySelectorAllByClass('nudge-gesture-meter-pct')[0];
+    assert.equal(meterPct.textContent, '75%');
+
+    const cards = shadow.querySelectorAllByClass('nudge-card');
+    assert.equal(cards[2].className.includes('is-focused'), true);
+    assert.equal(cards[2].getAttribute('aria-current'), 'true');
+  } finally {
+    if (prevWin === undefined) delete (globalThis as { window?: unknown }).window;
+    else (globalThis as { window?: unknown }).window = prevWin;
+    if (prevDoc === undefined) delete (globalThis as { document?: unknown }).document;
+    else (globalThis as { document?: unknown }).document = prevDoc;
+  }
+
+  // 4. Side panel CSS & content script source checks
+  const sidepanelCss = readFileSync(resolve('src/sidepanel/styles.css'), 'utf8');
+  assert.match(sidepanelCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(sidepanelCss, /\.progress-fill[\s\S]*transition:\s*none/);
+
+  const contentSrc = readFileSync(resolve('src/content/index.ts'), 'utf8');
+  assert.equal(contentSrc.includes("behavior: 'smooth'"), false);
+  assert.equal(contentSrc.includes('getScrollBehavior()'), true);
+
+  const overlayUiSrc = readFileSync(resolve('src/content/overlayUI.ts'), 'utf8');
+  assert.equal(overlayUiSrc.includes("behavior: 'smooth'"), false);
+  assert.equal(overlayUiSrc.includes('getScrollBehavior()'), true);
+  assert.equal(overlayUiSrc.includes('getMotionTransition('), true);
+});
+
 

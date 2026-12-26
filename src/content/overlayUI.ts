@@ -1,4 +1,5 @@
 import { formatAiUnavailableStatus, t, type UiLanguage } from '../shared/i18n';
+import { getMotionTransition, getScrollBehavior } from '../shared/reducedMotion';
 import type { ControlMode, GestureFeedbackSnapshot, ImpactMetrics } from '../shared/types';
 import type { IntentPlan, IntentRoutingDecision, LlmResolutionStatus } from '../shared/intentTypes';
 import type { VoiceInterpretationCandidate, VoiceMode, VoiceStatusSnapshot } from '../shared/voiceTypes';
@@ -646,6 +647,13 @@ const STYLES = `
   .nudge-gesture-meter.is-tracking_lost .nudge-gesture-meter-detail {
     color: #fde68a;
   }
+  @media (prefers-reduced-motion: reduce) {
+    .nudge-scan-fill,
+    .nudge-card,
+    .nudge-gesture-meter-fill {
+      transition: none;
+    }
+  }
 `;
 
 export class OverlayUI {
@@ -722,10 +730,11 @@ export class OverlayUI {
         border: '3px solid #facc15',
         borderRadius: '8px',
         boxShadow: '0 0 0 3px rgba(37, 99, 235, 0.45)',
-        transition: 'all 120ms ease',
+        transition: getMotionTransition('all 120ms ease'),
       });
       document.body.appendChild(this.ringEl);
     }
+    this.ringEl.style.transition = getMotionTransition('all 120ms ease');
     Object.assign(this.ringEl.style, {
       top: `${Math.max(0, rect.top - 3)}px`,
       left: `${Math.max(0, rect.left - 3)}px`,
@@ -735,7 +744,7 @@ export class OverlayUI {
     });
 
     if (rect.top < 0 || rect.bottom > window.innerHeight) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.scrollIntoView({ behavior: getScrollBehavior(), block: 'center' });
     }
   }
 

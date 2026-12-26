@@ -38,6 +38,7 @@ import {
   SecureBackendLlmAdapter,
 } from '../shared/llmAdapter';
 import { isAbortError } from '../shared/rateLimit';
+import { getScrollBehavior } from '../shared/reducedMotion';
 import { normalizeUiLanguage, t as tr, type UiLanguage } from '../shared/i18n';
 import { areSearchQueriesEquivalent, inspectSearchEnginePage } from '../shared/searchEngine';
 import {
@@ -3477,7 +3478,7 @@ export class AdaptiveCompanionController {
     await recordActionUsage(location.hostname || 'local-sandbox', item.label);
     this.actionsCompleted++;
 
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.scrollIntoView({ behavior: getScrollBehavior(), block: 'center' });
     el.focus();
     el.click();
 
