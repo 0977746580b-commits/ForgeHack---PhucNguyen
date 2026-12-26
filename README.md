@@ -154,6 +154,14 @@ npm run start:backend
 
 The backend health endpoint is `http://127.0.0.1:8787/health`. Live semantic calls remain subject to explicit user consent, sensitive-page blocking, endpoint pinning, and the configured rate and spend guards.
 
+To restrict which browser/extension origins can call the backend, set `NUDGE_ALLOWED_ORIGINS` in `.env.local` to a comma-separated allowlist, for example:
+
+```ini
+NUDGE_ALLOWED_ORIGINS=chrome-extension://<your-32-char-extension-id>
+```
+
+When `NUDGE_ALLOWED_ORIGINS` is unset or empty, local defaults accept omitted `Origin` headers (used by the MV3 Service Worker and local harnesses), well-formed `chrome-extension://<32-char-id>` origins, and `http`/`https` loopback origins (`127.0.0.1`, `localhost`, `[::1]`). When `NUDGE_ALLOWED_ORIGINS` is set, any supplied `Origin` header—including extension IDs and loopback URLs—must match an entry in the allowlist or the backend returns `403 origin_not_allowed` (omitted `Origin` remains permitted for the MV3 Service Worker).
+
 ## Development commands
 
 | Command | Purpose |
@@ -178,6 +186,18 @@ Nudge is designed around a local-first boundary:
 - The client accepts only a pinned, secure backend endpoint; direct provider URLs, insecure endpoints, redirects, mismatched endpoints, and fabricated URLs are rejected.
 - Risky actions use a server-side confirmation token and a minimum dwell requirement.
 - Backend responses are validated against the current DOM snapshot before execution.
+- Backend origin checks (`isAllowedOrigin` in `server/guards.ts`) enforce `NUDGE_ALLOWED_ORIGINS` strictly when configured, rejecting unlisted extension IDs and unlisted loopback origins.
+
+### Extension permission footprint (`public/manifest.json`)
+
+Nudge v7 intentionally requests broad permissions so its hands-free companion can synchronize across ordinary web pages without requiring a toolbar click after every navigation:
+
+- **`host_permissions` (`<all_urls>`) and `content_scripts` (`<all_urls>`)**: Enables static `document_idle` attachment on user-browsed pages plus background sync when Nudge is globally enabled. `evaluateTabEligibility` (`src/shared/tabEligibility.ts`) still blocks `chrome://`, `edge://`, `about:`, `devtools:`, Web Store hosts, and foreign extension pages before injection.
+- **`tabs` and `scripting`**: Used by `src/background/tabSync.ts`, `src/background/serviceWorker.ts`, and `src/sidepanel/main.ts` to inspect active/open tab URLs, synchronize global enablement across eligible tabs (`tabs.query({})`), handle tab switching/navigation, execute bounded browser-navigation intents, and inject or recover `content.js` via `chrome.scripting.executeScript`.
+- **`activeTab`**, **`sidePanel`**, and **`storage`**: Support the Chrome Side Panel UI (`sidepanel.html`) and `chrome.storage.local` persistence; `activeTab` is retained alongside `scripting` + `<all_urls>`, where `<all_urls>` currently supersedes `activeTab` for injection.
+- **`web_accessible_resources` (`sandbox.html`, `wasm/*`, `models/*`) and CSP (`script-src 'self' 'wasm-unsafe-eval'; object-src 'self';`)**: `'wasm-unsafe-eval'` is the minimum extension-page CSP required by Chrome MV3 to run local MediaPipe WebAssembly inference (`src/sidepanel/visionEngine.ts`) without remote scripts or `'unsafe-eval'`. Note that current runtime code loads `wasm/*`, `models/*`, and `sandbox.html` from extension pages/tabs rather than injecting them into host pages, so `<all_urls>` resource exposure can also be tightened in a follow-up pass.
+
+`activeTab` alone is insufficient for Nudge v7 because `activeTab` grants temporary access only on an explicit extension action gesture and expires on tab navigation or switch; it cannot support automatic cross-tab sync, `tabs.onUpdated`/`tabs.onActivated` recovery, or Side Panel re-injection across navigations. Narrowing permissions post-v7 would require replacing static `<all_urls>` host access with `activeTab` + `optional_host_permissions` (`chrome.permissions.request`), gating `TabCompanionSyncCoordinator` sync/injection behind granted origins, and updating tab-eligibility and recovery UI states for ungranted sites.
 
 The repository's `.gitignore` excludes `.env`, `.env.*` except `.env.example`, build output, local test output, logs, archives in `.zip` format, and common operating-system noise. Review the release checklist before publishing a new artifact.
 
