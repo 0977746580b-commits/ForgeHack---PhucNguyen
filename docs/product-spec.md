@@ -110,7 +110,11 @@ Dictation and semantic assistance are additionally blocked on sensitive pages an
 
 ### Semantic/API failures
 
-The optional backend proxy is the only permitted route for live provider calls. The client does not contain the provider secret, direct provider hosts are blocked, endpoints are pinned, redirects are rejected, and server-side request, rate, timeout, and spend guards apply.
+The optional backend proxy is the only permitted route for live provider calls. The client does not contain the provider secret, direct provider hosts are blocked, endpoints are pinned, redirects are rejected, and server-side origin allowlist (`NUDGE_ALLOWED_ORIGINS`), request, rate, timeout, and spend guards apply. When `NUDGE_ALLOWED_ORIGINS` is configured, supplied `Origin` headers (including `chrome-extension://` and loopback origins) must match the allowlist, while omitted `Origin` remains permitted for the MV3 Service Worker and local harnesses.
+
+## Extension permissions and security boundaries
+
+Nudge v7 relies on `sidePanel`, `activeTab`, `tabs`, `storage`, `scripting`, `<all_urls>` `host_permissions` / `content_scripts`, `web_accessible_resources` (`sandbox.html`, `wasm/*`, `models/*`), and `script-src 'self' 'wasm-unsafe-eval'; object-src 'self';` in `public/manifest.json`. `tabs`, `scripting`, and `<all_urls>` are required in v7 for cross-tab global companion synchronization (`src/background/tabSync.ts`), URL eligibility checks before injection (`src/shared/tabEligibility.ts`), bounded Side Panel tab recovery (`src/sidepanel/main.ts`), and background tab navigation actions (`src/background/serviceWorker.ts`); `activeTab` alone expires on navigation and cannot authorize automatic cross-tab or Side Panel sync. Narrowing to `activeTab` plus `optional_host_permissions` is a post-v7 architectural change requiring explicit per-origin permission prompts and ungranted-origin states in `TabCompanionSyncCoordinator`.
 
 Failure behavior is deterministic and user-visible:
 

@@ -87,10 +87,15 @@ export function createIntentBackendHandler(deps: BackendHandlerDeps) {
   const guard = deps.guard ?? new ServerRateAndSpendGuard(deps.config);
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    const rawOriginHeader = Array.isArray(req.headers.origin)
+      ? req.headers.origin[0]
+      : req.headers.origin;
     const originHeader =
-      typeof req.headers.origin === 'string' ? req.headers.origin.trim() : undefined;
+      typeof rawOriginHeader === 'string' && rawOriginHeader.trim()
+        ? rawOriginHeader.trim()
+        : undefined;
 
-    if (!isAllowedOrigin(originHeader, deps.config)) {
+    if (!isAllowedOrigin(rawOriginHeader, deps.config)) {
       writeJson(res, 403, { error: 'origin_not_allowed' });
       return;
     }

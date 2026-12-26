@@ -871,3 +871,10 @@ button {
     flex-direction: column;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .progress-fill {
+    transition: none;
+  }
+}

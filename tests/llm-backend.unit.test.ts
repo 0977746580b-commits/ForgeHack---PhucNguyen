@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createServer, type Server } from 'node:http';
+import { createServer, request as httpRequest, type Server } from 'node:http';
 import test from 'node:test';
 import { loadBackendConfig } from '../server/config';
 import {
@@ -24,7 +24,7 @@ import {
   parseRateLimitDurationMs,
   parseRetryAfterMs,
 } from '../src/shared/rateLimit';
-import { ServerRateAndSpendGuard } from '../server/guards';
+import { isAllowedOrigin, ServerRateAndSpendGuard } from '../server/guards';
 import { createIntentBackendHandler } from '../server/handler';
 import { handleBackgroundMessage } from '../src/background/serviceWorker';
 import { BrowserConfirmationStore } from '../src/background/intentAuthorization';
@@ -2216,5 +2216,200 @@ test('Production Resilience: cancellation propagation refunds quota without fals
     await new Promise<void>((r) => backend429.server.close(() => r()));
   }
 });
+
+test('Backend Origin Enforcement: default local mode vs strict NUDGE_ALLOWED_ORIGINS pinning', async () => {
+  const defaultConfig = loadBackendConfig({
+    GROQ_API_KEY: 'gsk_test_mock_only_never_real_0000000002',
+    NUDGE_ALLOWED_ORIGINS: '',
+  });
+  assert.deepEqual(defaultConfig.allowedOrigins, []);
+
+  // Unset/empty NUDGE_ALLOWED_ORIGINS preserves backward-compatible local defaults
+  assert.equal(isAllowedOrigin(undefined, defaultConfig), true);
+  assert.equal(isAllowedOrigin('', defaultConfig), false);
+  assert.equal(isAllowedOrigin('   ', defaultConfig), false);
+  assert.equal(isAllowedOrigin('chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', defaultConfig), true);
+  assert.equal(isAllowedOrigin('chrome-extension://bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', defaultConfig), true);
+  assert.equal(isAllowedOrigin('http://127.0.0.1:5173', defaultConfig), true);
+  assert.equal(isAllowedOrigin('http://localhost:3000', defaultConfig), true);
+  assert.equal(isAllowedOrigin('https://[::1]:8443', defaultConfig), true);
+  assert.equal(isAllowedOrigin('https://evil-site.example', defaultConfig), false);
+  assert.equal(isAllowedOrigin('chrome-extension://short-id', defaultConfig), false);
+  assert.equal(isAllowedOrigin('chrome-extension://zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz', defaultConfig), false);
+  assert.equal(isAllowedOrigin('chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/', defaultConfig), false);
+  assert.equal(isAllowedOrigin('http://127.0.0.1:5173/extra', defaultConfig), false);
+  assert.equal(isAllowedOrigin('http://127.0.0.1:5173?', defaultConfig), false);
+  assert.equal(isAllowedOrigin('http://127.0.0.1:5173#frag', defaultConfig), false);
+
+  // Explicit NUDGE_ALLOWED_ORIGINS enforces extension identity and restricts loopback/web origins
+  const pinnedExtId = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
+  const pinnedLoopback = 'http://127.0.0.1:5173';
+  const pinnedConfig = loadBackendConfig({
+    GROQ_API_KEY: 'gsk_test_mock_only_never_real_0000000002',
+    NUDGE_ALLOWED_ORIGINS: ` ${pinnedExtId.toUpperCase()}/ , ${pinnedLoopback}/ `,
+  });
+
+  assert.equal(isAllowedOrigin(undefined, pinnedConfig), true, 'missing Origin from MV3 Service Worker remains allowed');
+  assert.equal(isAllowedOrigin('   ', pinnedConfig), false, 'blank Origin header must be rejected');
+  assert.equal(isAllowedOrigin(pinnedExtId, pinnedConfig), true, 'pinned extension ID must be allowed');
+  assert.equal(
+    isAllowedOrigin(`CHROME-EXTENSION://${pinnedExtId.slice('chrome-extension://'.length).toUpperCase()}`, pinnedConfig),
+    true,
+    'mixed-case pinned extension scheme/ID must normalize and match'
+  );
+  assert.equal(
+    isAllowedOrigin('chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', pinnedConfig),
+    false,
+    'other extension IDs must be rejected when NUDGE_ALLOWED_ORIGINS is configured'
+  );
+  assert.equal(isAllowedOrigin(pinnedLoopback, pinnedConfig), true, 'pinned loopback origin must be allowed');
+  assert.equal(
+    isAllowedOrigin('http://127.0.0.1:9999', pinnedConfig),
+    false,
+    'unlisted loopback port must be rejected when NUDGE_ALLOWED_ORIGINS is configured'
+  );
+  assert.equal(
+    isAllowedOrigin('http://localhost:5173', pinnedConfig),
+    false,
+    'unlisted localhost alias must be rejected when NUDGE_ALLOWED_ORIGINS is configured'
+  );
+  assert.equal(isAllowedOrigin('https://evil-site.example', pinnedConfig), false);
+
+  // Explicit allowlist with no valid entries fails closed for supplied Origin headers
+  const invalidOnlyConfig = loadBackendConfig({
+    GROQ_API_KEY: 'gsk_test_mock_only_never_real_0000000002',
+    NUDGE_ALLOWED_ORIGINS: 'chrome-extension://invalid-id',
+  });
+  assert.equal(isAllowedOrigin('chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', invalidOnlyConfig), false);
+  assert.equal(isAllowedOrigin('http://127.0.0.1:5173', invalidOnlyConfig), false);
+
+  // End-to-end HTTP server verification with explicit NUDGE_ALLOWED_ORIGINS
+  const upstreamOk: typeof fetch = async () =>
+    new Response(
+      JSON.stringify({
+        model: 'openai/gpt-oss-20b',
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                routeHint: 'browser_intent',
+                proposedWebSearchQuery: 'standing desk',
+                rankedActions: [],
+                semantic: null,
+              }),
+            },
+          },
+        ],
+        usage: { prompt_tokens: 100, completion_tokens: 30 },
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+
+  const { server, url } = await startTestBackendServer({
+    groqFetch: upstreamOk,
+    configOverrides: {
+      NUDGE_ALLOWED_ORIGINS: `${pinnedExtId}, ${pinnedLoopback}`,
+    },
+  });
+
+  try {
+    const validEnv = buildSecureBackendRequest({
+      rawGoal: 'search for standing desk',
+      catalog: redactDomSnapshotForLLM(makeEcommerceSnapshot()),
+    });
+
+    // Allowed pinned extension origin -> 200 + reflected ACAO
+    const allowedExtRes = await fetch(`${url}/v1/intent`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: pinnedExtId,
+      },
+      body: JSON.stringify(validEnv),
+    });
+    assert.equal(allowedExtRes.status, 200);
+    assert.equal(allowedExtRes.headers.get('access-control-allow-origin'), pinnedExtId);
+    assert.equal(allowedExtRes.headers.get('vary'), 'Origin');
+
+    // Different well-formed extension ID -> 403 origin_not_allowed, no ACAO
+    const otherExtRes = await fetch(`${url}/v1/intent`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'chrome-extension://bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      },
+      body: JSON.stringify(validEnv),
+    });
+    assert.equal(otherExtRes.status, 403);
+    assert.equal(otherExtRes.headers.get('access-control-allow-origin'), null);
+
+    // Unlisted loopback origin -> 403 origin_not_allowed
+    const unlistedLoopbackRes = await fetch(`${url}/v1/intent`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'http://localhost:5173',
+      },
+      body: JSON.stringify(validEnv),
+    });
+    assert.equal(unlistedLoopbackRes.status, 403);
+    assert.equal(unlistedLoopbackRes.headers.get('access-control-allow-origin'), null);
+
+    // Pinned loopback origin -> 200 + reflected ACAO
+    const allowedLoopbackRes = await fetch(`${url}/v1/intent`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: pinnedLoopback,
+      },
+      body: JSON.stringify(validEnv),
+    });
+    assert.equal(allowedLoopbackRes.status, 200);
+    assert.equal(allowedLoopbackRes.headers.get('access-control-allow-origin'), pinnedLoopback);
+
+    // Preflight OPTIONS for unlisted extension -> 403; pinned extension -> 204
+    const preflightBlocked = await fetch(`${url}/v1/intent`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'chrome-extension://cccccccccccccccccccccccccccccccc' },
+    });
+    assert.equal(preflightBlocked.status, 403);
+
+    const preflightAllowed = await fetch(`${url}/v1/intent`, {
+      method: 'OPTIONS',
+      headers: { Origin: pinnedExtId },
+    });
+    assert.equal(preflightAllowed.status, 204);
+    assert.equal(preflightAllowed.headers.get('access-control-allow-origin'), pinnedExtId);
+
+    // Missing Origin (Service Worker / local harness) remains allowed without ACAO
+    const noOriginHealth = await fetch(`${url}/health`);
+    assert.equal(noOriginHealth.status, 200);
+    assert.equal(noOriginHealth.headers.get('access-control-allow-origin'), null);
+
+    // Explicit blank Origin header is rejected as 403 (raw Node HTTP request avoids fetch header trimming errors)
+    const blankOriginStatus = await new Promise<number>((resolveStatus, rejectStatus) => {
+      const parsed = new URL(`${url}/health`);
+      const req = httpRequest(
+        {
+          hostname: parsed.hostname,
+          port: parsed.port,
+          path: parsed.pathname,
+          method: 'GET',
+          headers: { Origin: '   ' },
+        },
+        (res) => {
+          res.resume();
+          resolveStatus(res.statusCode ?? 0);
+        }
+      );
+      req.on('error', rejectStatus);
+      req.end();
+    });
+    assert.equal(blankOriginStatus, 403);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
 
 

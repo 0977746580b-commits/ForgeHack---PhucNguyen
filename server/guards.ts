@@ -293,21 +293,73 @@ export class ServerRateAndSpendGuard {
   }
 }
 
+function normalizeOriginValue(rawOrigin: string, options?: { allowTrailingSlash?: boolean }): string | null {
+  const trimmed = rawOrigin.trim();
+  if (!trimmed) return null;
+  if (trimmed.toLowerCase().startsWith('chrome-extension://')) {
+    const extensionRe = options?.allowTrailingSlash
+      ? /^chrome-extension:\/\/[a-p]{32}\/?$/i
+      : /^chrome-extension:\/\/[a-p]{32}$/i;
+    if (!extensionRe.test(trimmed)) {
+      return null;
+    }
+    return trimmed.replace(/\/+$/, '').toLowerCase();
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    if (
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash ||
+      trimmed.includes('?') ||
+      trimmed.includes('#')
+    ) {
+      return null;
+    }
+    // An HTTP Origin header carries no path (or / when normalized in config)
+    const hasValidPath = options?.allowTrailingSlash
+      ? parsed.pathname === '/' || parsed.pathname === ''
+      : rawOrigin.trim().endsWith('/')
+        ? false
+        : parsed.pathname === '/';
+    if (!hasValidPath) {
+      return null;
+    }
+    return parsed.origin.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 export function isAllowedOrigin(originHeader: string | undefined, config: BackendConfig): boolean {
-  if (!originHeader) {
+  if (originHeader === undefined) {
     // MV3 background Service Worker or local test harness may omit Origin
     return true;
   }
   const trimmed = originHeader.trim();
   if (!trimmed) return false;
-  if (trimmed.startsWith('chrome-extension://')) {
-    return /^chrome-extension:\/\/[a-p]{32}$/i.test(trimmed);
+
+  const normalizedRequestOrigin = normalizeOriginValue(trimmed, { allowTrailingSlash: false });
+  if (!normalizedRequestOrigin) return false;
+
+  if (config.allowedOrigins.length > 0) {
+    const allowlist = new Set(
+      config.allowedOrigins
+        .map((entry) => normalizeOriginValue(entry, { allowTrailingSlash: true }))
+        .filter((entry): entry is string => entry !== null)
+    );
+    return allowlist.has(normalizedRequestOrigin);
   }
-  if (config.allowedOrigins.includes(trimmed)) {
+
+  if (normalizedRequestOrigin.startsWith('chrome-extension://')) {
     return true;
   }
   try {
-    const parsed = new URL(trimmed);
+    const parsed = new URL(normalizedRequestOrigin);
     const isLoopback =
       parsed.hostname === '127.0.0.1' ||
       parsed.hostname === 'localhost' ||
