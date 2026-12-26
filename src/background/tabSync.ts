@@ -8,6 +8,7 @@ import type { ExtensionMessage } from '../shared/types';
 export type TabSyncState =
   | 'synced'
   | 'injected_and_synced'
+  | 'sync_failed'
   | 'disabled_idle'
   | 'unsupported'
   | 'pending_url'
@@ -147,6 +148,19 @@ export class TabCompanionSyncCoordinator {
     const pinged = await this.tryPingTab(tabId);
     if (pinged) {
       const syncReply = await this.trySendSync(tabId, globalEnabled);
+      if (!syncReply?.ok) {
+        return {
+          ok: false,
+          tabId,
+          url: tab.url,
+          globalEnabled,
+          injected: false,
+          state: 'sync_failed',
+          eligibility: elig,
+          status: syncReply?.status,
+          errorMessage: 'The content script did not acknowledge the global sync request.',
+        };
+      }
       return {
         ok: true,
         tabId,
@@ -155,7 +169,7 @@ export class TabCompanionSyncCoordinator {
         injected: false,
         state: 'synced',
         eligibility: elig,
-        status: syncReply?.status,
+        status: syncReply.status,
       };
     }
 
@@ -226,6 +240,19 @@ export class TabCompanionSyncCoordinator {
     }
 
     const syncReply = await this.trySendSync(tabId, globalEnabled);
+    if (!syncReply?.ok) {
+      return {
+        ok: false,
+        tabId,
+        url: tab.url,
+        globalEnabled,
+        injected: true,
+        state: 'sync_failed',
+        eligibility: elig,
+        status: syncReply?.status,
+        errorMessage: 'The injected content script did not acknowledge the global sync request.',
+      };
+    }
     return {
       ok: true,
       tabId,
@@ -234,7 +261,7 @@ export class TabCompanionSyncCoordinator {
       injected: true,
       state: 'injected_and_synced',
       eligibility: elig,
-      status: syncReply?.status,
+      status: syncReply.status,
     };
   }
 
